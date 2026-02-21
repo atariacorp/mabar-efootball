@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aplikasi Turnamen Sepak Bola</title>
+    
+    <!-- Dynamic Manifest Link for PWA -->
+    <link rel="manifest" id="manifest-link">
+    <meta name="theme-color" content="#111827"> <!-- Dark mode default theme -->
+    <link rel="apple-touch-icon" id="apple-touch-icon">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+            margin: 0;
+            padding: 0;
+            overscroll-behavior-y: none; /* Mencegah pull-to-refresh reload di HP */
+        }
+        .screen { display: none; }
+        .screen.active { display: flex; flex-direction: column; flex-grow: 1; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Spinner Styles */
+        .spinner-pointer { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 15px solid transparent; border-bottom: 15px solid transparent; border-left: 25px solid #ef4444; }
+        
+        /* Symmetrical Bracket CSS */
+        .bracket-container { display: flex; justify-content: center; align-items: stretch; padding: 20px 10px; overflow-x: auto; min-height: 600px; -webkit-overflow-scrolling: touch; }
+        .bracket-column { display: flex; flex-direction: column; justify-content: space-around; width: 180px; flex-shrink: 0; margin: 0 10px; }
+        @media (min-width: 768px) {
+            .bracket-container { padding: 40px 20px; }
+            .bracket-column { width: 200px; margin: 0 15px; }
+        }
+        .bracket-center { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 220px; flex-shrink: 0; margin: 0 10px; position: relative; }
+        @media (min-width: 768px) {
+            .bracket-center { width: 260px; margin: 0 20px; }
+        }
+
+        .match-box { background: #1f2937; border: 1px solid #374151; border-radius: 8px; position: relative; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5); transition: all 0.2s; width: 100%; }
+        .match-box:hover { border-color: #0ea5e9; transform: translateY(-2px); }
+        .match-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid #374151; height: 44px; }
+        .match-row:last-child { border-bottom: none; }
+        .match-row.winner { background: rgba(16, 185, 129, 0.15); }
+        .match-row.winner .player-name { color: #34d399; font-weight: bold; }
+        .player-info { display: flex; flex-direction: column; overflow: hidden; width: 70%; }
+        .player-name { font-size: 0.85rem; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .player-club { font-size: 0.65rem; color: #9ca3af; text-transform: uppercase; }
+        
+        .score-display { font-weight: bold; font-size: 1rem; color: white; background: #111827; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid #4b5563; text-align: center; }
+        input.score-display:focus { border-color: #0ea5e9; outline: none; }
+        /* Mencegah text size zoom di iOS pada input type number */
+        input[type="number"], input[type="text"] { font-size: 16px; }
+
+        /* Connectors */
+        .match-wrapper { position: relative; display: flex; align-items: center; flex: 1; padding: 10px 0; }
+        .bracket-left .match-box::after { content: ''; position: absolute; top: 50%; right: -20px; width: 20px; height: 2px; background: #4b5563; }
+        .bracket-left .match-wrapper:nth-child(odd)::before { content: ''; position: absolute; right: -20px; top: 50%; height: 50%; width: 2px; background: #4b5563; bottom: 0; }
+        .bracket-left .match-wrapper:nth-child(even)::before { content: ''; position: absolute; right: -20px; top: 0; height: 50%; width: 2px; background: #4b5563; }
+        .bracket-left .match-wrapper:nth-child(even)::after { content: ''; position: absolute; right: -40px; top: 0; width: 20px; height: 2px; background: #4b5563; }
+        
+        .bracket-right .match-box::after { content: ''; position: absolute; top: 50%; left: -20px; width: 20px; height: 2px; background: #4b5563; }
+        .bracket-right .match-wrapper { justify-content: flex-end; }
+        .bracket-right .match-wrapper:nth-child(odd)::before { content: ''; position: absolute; left: -20px; top: 50%; height: 50%; width: 2px; background: #4b5563; }
+        .bracket-right .match-wrapper:nth-child(even)::before { content: ''; position: absolute; left: -20px; top: 0; height: 50%; width: 2px; background: #4b5563; }
+        .bracket-right .match-wrapper:nth-child(even)::after { content: ''; position: absolute; left: -40px; top: 0; width: 20px; height: 2px; background: #4b5563; }
+        
+        .bracket-left .column-last .match-box::after, .bracket-left .column-last .match-wrapper::before, .bracket-left .column-last .match-wrapper::after, .bracket-right .column-last .match-box::after, .bracket-right .column-last .match-wrapper::before, .bracket-right .column-last .match-wrapper::after { display: none; }
+        .final-connector-left { position: absolute; top: 50%; left: -30px; width: 30px; height: 2px; background: #f59e0b; }
+        .final-connector-right { position: absolute; top: 50%; right: -30px; width: 30px; height: 2px; background: #f59e0b; }
+        
+        .round-header { text-align: center; color: #9ca3af; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; font-weight: bold; }
+        .trophy-glow { font-size: 4rem; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.6)); animation: floatTrophy 3s ease-in-out infinite; }
+        @keyframes floatTrophy { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Modal Styles - Mobile Optimized */
+        .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+        .modal.show { display: flex; animation: fadeIn 0.2s; }
+        .modal-content { background-color: #fff; margin: auto; padding: 20px; width: 100%; height: 100%; position: relative; display: flex; flex-direction: column; }
+        .dark .modal-content { background-color: #111827; color: white; }
+        
+        @media (min-width: 640px) {
+            .modal-content {
+                height: auto;
+                max-height: 90vh;
+                border-radius: 1rem;
+                width: 90%;
+                max-width: 600px;
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            }
+        }
+        
+        .club-bank-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .trophy { font-size: 3rem; line-height: 1; }
+        
+        /* Star Animation */
+        .star-icon { display: inline-block; animation: popStar 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; transform: scale(0); }
+        @keyframes popStar { to { opacity: 1; transform: scale(1); } }
+
+        /* Toast Notification */
+        .toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 15px; opacity: 0; transition: opacity 0.3s, bottom 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        .toast.success { background-color: #10b981; } 
+        .toast.error { background-color: #ef4444; } 
+        .toast.info { background-color: #3b82f6; } 
+
+        /* Player Bank Chip */
+        .player-chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; transition: all 0.2s; border: 1px solid; cursor: pointer; user-select: none; }
+        .player-chip .delete-x { margin-left: 8px; opacity: 0.6; font-size: 1.2em; line-height: 1; }
+        .player-chip .delete-x:hover { opacity: 1; color: #ef4444; }
+
+        /* General Layout */
+        .app-container { min-height: 100vh; display: flex; flex-direction: column; }
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-white min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <!-- FULL DISPLAY APP CONTAINER -->
+    <div class="w-full app-container bg-white dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+        <header class="flex justify-between items-center mb-6 relative">
+            <div class="flex-1"></div> 
+            <div class="text-center flex-grow-0">
+                <h1 id="tournament-title" class="text-2xl sm:text-3xl font-bold text-cyan-600 dark:text-cyan-400">TURNAMEN SEPAKBOLA</h1>
+                <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">Atur turnamen sepak bolamu dengan mudah!</p>
+            </div>
+            
+            <div class="flex-1 flex justify-end gap-2">
+                <!-- Install PWA Button -->
+                <button id="install-btn" class="hidden p-2 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 focus:outline-none focus:ring-2 focus:ring-green-500 transition" title="Install Aplikasi ke HP/Desktop">
+                    <span class="text-xl">📱</span>
+                </button>
+
+                <button onclick="toggleHallOfFame()" class="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-200 dark:hover:bg-yellow-900/50 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition" title="Lihat Hall of Fame">🏆</button>
+                <button id="theme-toggle" class="p-2 rounded-lg bg-gray-200 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 border dark:border-gray-700"><span id="theme-icon">🌙</span></button>
+            </div>
+        </header>
+
+        <main class="main-content max-w-7xl mx-auto w-full">
+            <!-- Step 0: Tournament Name -->
+            <div id="welcome-screen" class="screen active">
+                <h2 class="text-xl sm:text-2xl font-semibold mb-6 text-center mt-4">Selamat Datang!</h2>
+                <div class="mb-4 max-w-xl mx-auto w-full">
+                    <label for="tournament-name-input" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Nama Turnamen:</label>
+                    <input type="text" id="tournament-name-input" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-xl p-3 sm:p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-inner" placeholder="Contoh: Piala RT 05">
+                </div>
+                <div class="max-w-xl mx-auto w-full mt-6">
+                    <button onclick="startTournament()" class="w-full bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md text-lg">
+                        Mulai &rarr;
+                    </button>
+                </div>
+                <div class="mt-8 text-center">
+                    <button onclick="toggleHallOfFame()" class="text-sm font-semibold text-yellow-600 dark:text-yellow-400 hover:underline flex items-center justify-center gap-2 mx-auto">
+                        <span>🏆</span> Lihat Hall of Fame (Riwayat Juara)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 1: Player Input -->
+            <div id="player-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-4 text-center">Langkah 1: Masukkan Data Pemain</h2>
+                <div class="mb-6 max-w-2xl mx-auto w-full">
+                    <label for="player-count" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Jumlah Pemain (Slot Input):</label>
+                    <input type="number" id="player-count" min="2" max="32" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-3 focus:ring-cyan-500 focus:border-cyan-500" placeholder="Contoh: 8">
+                </div>
+                <div class="mb-6 max-w-2xl mx-auto w-full bg-gray-50 dark:bg-gray-800/50 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Bank Pemain Tersimpan</h3>
+                        <button onclick="resetPlayerBank()" class="text-xs text-red-500 hover:text-red-400 underline font-medium" title="Hapus semua daftar di bank pemain">Kosongkan Bank</button>
+                    </div>
+                    <div id="player-bank-container" class="flex flex-wrap gap-2 mb-4"></div>
+                    <p id="empty-bank-msg" class="text-xs text-gray-400 mb-4 hidden italic text-center">Bank pemain kosong. Tambahkan nama baru di bawah.</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="new-player-bank-input" placeholder="Ketik nama pemain baru..." class="p-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white flex-grow focus:ring-1 focus:ring-cyan-500 outline-none">
+                        <button onclick="addManualPlayerToBank()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-bold transition flex items-center justify-center gap-1"><span class="text-xl leading-none">+</span> Tambah</button>
+                    </div>
+                </div>
+                <div id="player-names-container" class="space-y-3 mb-8 max-w-2xl mx-auto w-full overflow-y-auto max-h-[40vh] pr-2"></div>
+                
+                <!-- Fixed Bottom Navigation for Mobile Convenience -->
+                <div class="flex gap-4 max-w-2xl mx-auto w-full mt-auto pt-4 pb-2">
+                    <button onclick="showScreen('welcome-screen')" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-white font-bold py-3 sm:py-4 px-4 rounded-xl transition-colors duration-300 border dark:border-gray-700">&larr; Kembali</button>
+                    <button onclick="submitPlayers()" class="w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-3 sm:py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Lanjut &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Mode Selection Screen -->
+            <div id="mode-selection-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-6 text-center mt-4">Langkah 1.5: Pilih Mode Permainan</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto w-full">
+                    <button onclick="selectGameMode('individual')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
+                        <div class="text-5xl mb-4 group-hover:scale-110 transition-transform">👤</div>
+                        <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">Individu</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Setiap pemain mengendalikan satu tim.</p>
+                    </button>
+                    <button onclick="selectGameMode('tag_team')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-gray-800 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
+                        <div class="text-5xl mb-4 group-hover:scale-110 transition-transform">👥</div>
+                        <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">Tag Team (2 vs 2)</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Dua pemain bekerja sama dalam satu tim.</p>
+                    </button>
+                </div>
+                <div class="max-w-3xl mx-auto w-full mt-8">
+                     <button onclick="showScreen('player-screen')" class="w-full bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">
+                        &larr; Kembali ke Daftar Pemain
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tag Team Result Screen -->
+            <div id="tag-team-result-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-2 text-center mt-4">Hasil Undian Tag Team</h2>
+                <p class="text-center text-sm text-gray-500 dark:text-gray-400 mb-6">Berikut adalah pasangan tim yang terbentuk secara acak:</p>
+                <div id="tag-team-list" class="space-y-3 mb-8 max-w-2xl mx-auto w-full overflow-y-auto max-h-[50vh]"></div>
+                
+                <div class="flex flex-col sm:flex-row gap-4 max-w-2xl mx-auto w-full mt-auto">
+                    <button onclick="reshuffleTagTeams()" class="w-full sm:w-1/3 bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-sm">Acak Ulang 🎲</button>
+                    <button onclick="confirmTagTeams()" class="w-full sm:w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Lanjut Pilih Tim &rarr;</button>
+                </div>
+                <div class="max-w-2xl mx-auto w-full mt-4 pb-4">
+                     <button onclick="showScreen('mode-selection-screen')" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Club Input -->
+            <div id="club-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-2 text-center mt-2">Langkah 2: Pilih Tim</h2>
+                <p id="club-selection-subtitle" class="text-center text-sm text-gray-500 dark:text-gray-400 mb-6"></p>
+                
+                <div class="max-w-3xl mx-auto w-full flex flex-col h-full">
+                    <div class="mb-4">
+                        <label for="team-type-select" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Pilih Tipe Tim (Klub/Negara):</label>
+                        <select id="team-type-select" onchange="renderTeamBank()" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-3 focus:ring-cyan-500 focus:border-cyan-500">
+                            <option value="club">Klub</option>
+                            <option value="country">Negara</option>
+                        </select>
+                    </div>
+                    
+                    <h3 id="team-bank-title" class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3 mt-4">Bank Data Tim (Klik untuk pilih)</h3>
+                    <div id="club-bank-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mb-6 max-h-48 overflow-y-auto p-3 bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-700 rounded-xl"></div>
+                    
+                    <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Daftar Tim Terpilih (Bisa edit manual):</label>
+                    <textarea id="club-names" rows="6" class="w-full flex-grow bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-xl p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-inner" placeholder="Pilih tim dari atas atau ketik manual di sini..."></textarea>
+                    
+                    <div class="flex gap-4 mt-6 pb-2">
+                        <button onclick="backFromClubScreen()" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                        <button onclick="submitClubs()" class="w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Lanjut &rarr;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Assignment Choice -->
+            <div id="assignment-choice-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-4 text-center mt-6">Langkah 3: Tetapkan Tim</h2>
+                <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Bagaimana Anda ingin menetapkan tim ke peserta?</p>
+                <div class="flex flex-col md:flex-row gap-4 max-w-2xl mx-auto w-full">
+                    <button onclick="setupSpinner(); showScreen('spinner-screen');" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 p-8 rounded-2xl text-xl font-bold text-white transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                        <div class="text-4xl mb-2">🎰</div>
+                        Spin Acak Otomatis
+                    </button>
+                    <button onclick="setupManualClubAssignment()" class="w-full bg-gray-100 border-2 border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 p-8 rounded-2xl text-xl font-bold transition-all duration-300 shadow-sm flex flex-col items-center justify-center">
+                        <div class="text-4xl mb-2">✍️</div>
+                        Pilih Manual Sendiri
+                    </button>
+                </div>
+                <div class="max-w-2xl mx-auto w-full mt-8">
+                    <button onclick="showScreen('club-screen')" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                </div>
+            </div>
+
+            <!-- Step 3.5: Manual Club Assignment -->
+            <div id="manual-club-assignment-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-6 text-center mt-2">Atur Tim Manual</h2>
+                <div id="manual-club-assignment-container" class="space-y-3 max-w-2xl mx-auto w-full overflow-y-auto max-h-[60vh] pr-2"></div>
+                <div class="flex gap-4 max-w-2xl mx-auto w-full mt-8 pb-4 mt-auto">
+                    <button onclick="showScreen('assignment-choice-screen')" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                    <button onclick="finalizeManualAssignment()" class="w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Selesai & Lanjutkan &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Club Spinner -->
+            <div id="spinner-screen" class="screen flex flex-col h-full items-center justify-center">
+                <h2 class="text-xl font-semibold mb-2 text-center">Langkah 3: Spin Tim</h2>
+                <div id="spinner-info" class="text-center h-16 flex flex-col items-center justify-center mb-4">
+                    <p class="text-lg">Giliran: <span id="current-player-spinner" class="font-bold text-cyan-600 dark:text-cyan-400 text-xl"></span></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sisa tim: <span id="remaining-clubs-count" class="font-bold"></span></p>
+                </div>
+                
+                <div class="my-6 relative flex items-center justify-center w-max mx-auto transform scale-90 sm:scale-100 transition-transform">
+                    <canvas id="spinner-canvas" width="320" height="320" class="filter drop-shadow-xl rounded-full"></canvas>
+                    <div class="spinner-pointer border-left-[30px] border-top-[20px] border-bottom-[20px]"></div>
+                </div>
+                
+                <div class="w-full max-w-sm mx-auto mt-4 px-4">
+                    <button id="spin-button" onclick="spinClub()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black text-xl py-4 px-4 rounded-2xl shadow-lg transform active:scale-95 transition-all">MULAI SPIN!</button>
+                    <button id="spinner-next-button" onclick="showScreen('format-screen')" class="hidden w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all animate-bounce mt-4">Lanjut ke Format Turnamen &rarr;</button>
+                </div>
+
+                <div id="spin-results-container" class="mt-8 w-full max-w-md mx-auto px-4 flex-grow overflow-hidden flex flex-col">
+                    <h3 class="font-bold text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3 text-center">Hasil Pemilihan Tim:</h3>
+                    <div id="spin-results" class="space-y-2 overflow-y-auto max-h-40 pr-2"></div>
+                </div>
+                 
+                <div class="w-full max-w-sm mx-auto mt-6 pb-4 px-4">
+                    <button onclick="showTeamSelectionScreen()" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2">&larr; Kembali, Pilih Ulang Tim</button>
+                </div>
+            </div>
+            
+            <!-- Step 4: Format Selection -->
+            <div id="format-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-6 text-center mt-4">Langkah 4: Pilih Sistem Pertandingan</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto w-full">
+                    <button onclick="selectFormat('knockout')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                        <span class="text-4xl mb-3">⚔️</span>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Sistem Gugur</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Format bracket standar.</p>
+                    </button>
+                    <button onclick="selectFormat('home_away')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                        <span class="text-4xl mb-3">🔄</span>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Home & Away</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Sistem gugur 2 leg.</p>
+                    </button>
+                    <button onclick="selectFormat('group')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                        <span class="text-4xl mb-3">📊</span>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Fase Grup + Gugur</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Penyisihan grup lalu semifinal/final.</p>
+                    </button>
+                    <button onclick="selectFormat('league')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                        <span class="text-4xl mb-3">📈</span>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Liga Penuh</h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Semua saling bertemu (Klasemen).</p>
+                    </button>
+                </div>
+                <div class="max-w-3xl mx-auto w-full mt-8 pb-4">
+                     <button onclick="showScreen('assignment-choice-screen')" class="w-full bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                </div>
+            </div>
+
+            <!-- Group Config -->
+            <div id="group-config-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-6 text-center mt-4">Konfigurasi Grup</h2>
+                <div class="mb-8 max-w-xl mx-auto w-full">
+                    <label for="num-groups-select" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Pilih Jumlah Grup:</label>
+                    <select id="num-groups-select" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-sm"></select>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 max-w-xl mx-auto w-full">
+                    <button onclick="generateGroupStage(true)" class="w-full bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md flex justify-center items-center gap-2"><span class="text-xl">🎲</span> Acak Otomatis</button>
+                    <button onclick="setupManualGroupAssignment()" class="w-full bg-gray-100 border border-gray-300 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 flex justify-center items-center gap-2"><span class="text-xl">✍️</span> Atur Manual</button>
+                </div>
+                <div class="max-w-xl mx-auto w-full mt-6 pb-4">
+                    <button onclick="showScreen('format-screen')" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                </div>
+            </div>
+
+            <!-- Manual Group Assignment -->
+            <div id="manual-group-assignment-screen" class="screen">
+                <h2 class="text-xl font-semibold mb-6 text-center mt-2">Atur Grup Manual</h2>
+                <div id="manual-assignment-container" class="space-y-3 max-w-2xl mx-auto w-full overflow-y-auto max-h-[60vh] pr-2"></div>
+                <div class="flex gap-4 max-w-2xl mx-auto w-full mt-8 pb-4 mt-auto">
+                    <button onclick="showScreen('group-config-screen')" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
+                    <button onclick="assignGroupsManually()" class="w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Selesai & Lanjutkan &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Symmetrical Knockout Bracket Screen -->
+            <div id="match-screen" class="screen flex flex-col h-full">
+                <h2 id="match-title" class="text-xl sm:text-2xl font-bold mb-2 text-center mt-2">Bagan Pertandingan</h2>
+                <div class="text-center text-xs text-cyan-500 mb-4 animate-pulse md:hidden flex items-center justify-center gap-1">
+                    <span class="text-lg">👈</span> Geser untuk melihat bagan penuh <span class="text-lg">👉</span>
+                </div>
+                
+                <div class="flex-grow w-full border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800/30 overflow-hidden relative shadow-inner">
+                    <div id="match-container" class="w-full h-full overflow-auto"></div>
+                </div>
+                
+                <div id="winner-container" class="hidden text-center my-6 max-w-md mx-auto w-full"></div>
+                <div id="tournament-board-container" class="hidden mt-8 max-w-4xl mx-auto w-full">
+                    <div id="tournament-board-content"></div>
+                </div>
+                
+                <div id="match-controls" class="flex flex-col sm:flex-row justify-center gap-4 mt-6 pb-4 max-w-2xl mx-auto w-full">
+                    <button onclick="showScreen('format-screen')" class="w-full sm:w-auto bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-3 px-6 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
+                    <button onclick="resetApp()" id="reset-button-match" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Mulai Turnamen Baru</button>
+                </div>
+            </div>
+
+            <!-- Group Stage Screen -->
+            <div id="group-stage-screen" class="screen">
+                 <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Fase Grup</h2>
+                 <div id="group-stage-container" class="space-y-8 max-w-4xl mx-auto w-full"></div>
+                 <div class="flex flex-col sm:flex-row gap-4 mt-8 pb-4 max-w-2xl mx-auto w-full">
+                     <button onclick="showScreen('format-screen')" class="w-full sm:w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
+                    <button onclick="finishGroupStage()" class="w-full sm:w-2/3 bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Selesaikan Fase Grup & Lanjut Bagan &rarr;</button>
+                 </div>
+                 <button onclick="resetApp()" id="reset-button-group" class="hidden w-full max-w-xs mx-auto mt-4 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors duration-300">Mulai Turnamen Baru</button>
+            </div>
+
+            <!-- League Screen -->
+            <div id="league-screen" class="screen flex flex-col h-full">
+                <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Liga Penuh</h2>
+                <div id="league-container" class="space-y-8 max-w-4xl mx-auto w-full flex-grow"></div>
+                <div class="flex flex-col sm:flex-row gap-4 mt-8 pb-4 max-w-2xl mx-auto w-full">
+                    <button onclick="showScreen('format-screen')" class="w-full sm:w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
+                    <button onclick="finishLeague()" class="w-full sm:w-2/3 bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Lihat Hasil Akhir (Juara) 🏆</button>
+                </div>
+                <button onclick="resetApp()" id="reset-button-league" class="hidden w-full max-w-xs mx-auto mt-4 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors duration-300">Mulai Turnamen Baru</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- HALL OF FAME MODAL -->
+    <div id="hof-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4 sticky top-0 bg-white dark:bg-gray-900 z-10 py-3 border-b dark:border-gray-700">
+                <h3 class="text-xl sm:text-2xl font-bold text-center text-yellow-600 dark:text-yellow-400 flex items-center gap-2"><span class="text-3xl">🏆</span> Hall of Fame</h3>
+                <button onclick="toggleHallOfFame()" class="text-gray-400 hover:text-gray-700 dark:hover:text-white text-3xl font-bold w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition">&times;</button>
+            </div>
+
+            <!-- TABS FOR HALL OF FAME -->
+            <div class="flex border-b border-gray-200 dark:border-gray-700 mb-4 flex-shrink-0">
+                <button onclick="switchHOFTab('individual')" id="hof-tab-individual" class="flex-1 py-3 text-sm font-bold text-cyan-600 border-b-2 border-cyan-600 dark:text-cyan-400 dark:border-cyan-400 transition-colors">Individu</button>
+                <button onclick="switchHOFTab('tag_team')" id="hof-tab-tag_team" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 transition-colors border-b-2 border-transparent">Tag Team</button>
+            </div>
+
+            <div class="mb-4 text-center flex-shrink-0">
+                 <button onclick="toggleHOFEditMode()" id="edit-hof-btn" class="text-sm bg-gray-100 border border-gray-300 dark:bg-gray-800 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-700 px-4 py-2 rounded-lg transition font-medium">✏️ Mode Edit</button>
+            </div>
+            
+            <div id="edit-hof-section" class="hidden mb-6 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex-shrink-0">
+                <h4 class="text-sm font-bold mb-3 text-gray-700 dark:text-gray-300">Tambah Data Manual</h4>
+                <div class="grid gap-3 mb-3">
+                    <input type="text" id="manual-hof-winner" placeholder="Nama Juara (Tim/Pemain)" class="w-full p-3 text-sm border border-gray-300 rounded-lg dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-1 focus:ring-cyan-500 outline-none">
+                    <input type="text" id="manual-hof-club" placeholder="Nama Klub" class="w-full p-3 text-sm border border-gray-300 rounded-lg dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-1 focus:ring-cyan-500 outline-none">
+                </div>
+                <button onclick="addManualHistory()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg text-sm font-bold shadow-sm">Simpan ke Riwayat</button>
+            </div>
+            
+            <div class="overflow-y-auto flex-grow rounded-lg border border-gray-200 dark:border-gray-700">
+                <table class="w-full text-left border-collapse bg-white dark:bg-gray-800">
+                    <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 sticky top-0 z-10 shadow-sm">
+                        <tr><th class="py-3 px-4 uppercase font-bold text-xs w-1/3 border-r border-gray-200 dark:border-gray-600">NAMA</th><th class="py-3 px-4 uppercase font-bold text-xs w-2/3">TITLE JUARA</th></tr>
+                    </thead>
+                    <tbody id="champion-table-body" class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-800 dark:text-gray-200"></tbody>
+                </table>
+            </div>
+            
+            <div id="hof-detail-list" class="hidden mt-6 pt-2 flex-shrink-0 flex-grow overflow-y-auto">
+                <h4 class="text-sm font-bold mb-3 text-gray-500 sticky top-0 bg-white dark:bg-gray-900 py-1">Daftar Riwayat (Hapus)</h4>
+                <ul id="hof-raw-list" class="space-y-2 text-sm"></ul>
+            </div>
+            
+            <div class="mt-4 pt-4 text-center border-t border-gray-200 dark:border-gray-700 flex-shrink-0 pb-4 sm:pb-0">
+                <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700 font-medium py-2 px-4 rounded border border-transparent hover:bg-red-50 dark:hover:bg-red-900/30 transition">Reset Semua Riwayat (Tab Ini)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- PWA SETUP ---
+        const pwaIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f2937"/><circle cx="256" cy="256" r="200" fill="#0ea5e9"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="200" fill="#ffffff">⚽</text></svg>`;
+        const encodedIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(pwaIconSVG);
+        document.getElementById('apple-touch-icon').href = encodedIcon;
+        
+        const manifestData = {
+            name: "Turnamen Sepakbola",
+            short_name: "Turnamen",
+            description: "Aplikasi pengatur turnamen sepak bola dengan sistem gugur, liga, dan grup.",
+            start_url: location.href,
+            display: "standalone",
+            background_color: "#1f2937",
+            theme_color: "#0ea5e9",
+            icons: [
+                { src: encodedIcon, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                { src: encodedIcon, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+        document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('install-btn').classList.remove('hidden');
+        });
+
+        document.getElementById('install-btn')?.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    document.getElementById('install-btn').classList.add('hidden');
+                }
+                deferredPrompt = null;
+            }
+        });
+
+
+        // --- APPLICATION LOGIC ---
+        let tournament = {};
+        let inputPlayers = []; 
+        let players = []; 
+        let participants = []; 
+        let spinnerParticipants = [];
+        let participantClubAssignments = [];
+        let currentSpinnerIndex = 0;
+        let availableClubs = [];
+        let championHistory = [];
+        let playerBank = []; 
+        let clubs = [];
+        let isEditModeHOF = false;
+        let gameMode = 'individual'; 
+        let currentHOFTab = 'individual'; 
+
+        let spinAngleStart = 0;
+        let spinTime = 0;
+        let spinTimeTotal = 0;
+        let startAngle = 0;
+        const storageKey = 'sepakbolaTournamentApp'; 
+        
+        const clubDataBank = ['Manchester City', 'Liverpool', 'Arsenal', 'Manchester United', 'Chelsea', 'Real Madrid', 'Barcelona', 'Atlético Madrid', 'Athletic Club', 'Inter Milan', 'AC Milan', 'Juventus', 'Napoli', 'Bayer Leverkusen', 'Bayern Munich', 'Borussia Dortmund', 'RB Leipzig', 'Paris Saint-Germain (PSG)', 'AS Monaco', 'Lille'];
+        const countryDataBank = ['Spanyol', 'Prancis', 'Argentina', 'Inggris', 'Portugal', 'Brasil', 'Belanda', 'Belgia', 'Kroasia', 'Italia', 'Jerman', 'Colombia', 'Mexico', 'Uruguay', 'Japan', 'Korea Republic'];
+
+        const screens = document.querySelectorAll('.screen');
+        const playerCountInput = document.getElementById('player-count');
+        const playerNamesContainer = document.getElementById('player-names-container');
+
+        // Theme handling
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+
+        if (localStorage.getItem('color-theme') === 'light' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+            themeIcon.textContent = '☀️';
+            document.documentElement.classList.remove('dark');
+        } else {
+            themeIcon.textContent = '🌙';
+            document.documentElement.classList.add('dark');
+        }
+
+        themeToggleBtn.addEventListener('click', function() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+                themeIcon.textContent = '☀️';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+                themeIcon.textContent = '🌙';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState(); 
+            document.getElementById('club-names').addEventListener('input', renderTeamBank);
+            renderPlayerBank(); 
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter') return;
+            const modal = document.getElementById('hof-modal');
+            if (modal.classList.contains('show')) { 
+                if (document.activeElement.id === 'manual-hof-winner' || document.activeElement.id === 'manual-hof-club') { addManualHistory(); } else { toggleHallOfFame(); } return; 
+            }
+            const activeScreen = document.querySelector('.screen.active');
+            if (!activeScreen) return;
+            if (document.activeElement.id === 'new-player-bank-input') { addManualPlayerToBank(); return; }
+            const activeElement = document.activeElement;
+            if (activeElement.tagName === 'TEXTAREA' || activeElement.type === 'number') return;
+            let primaryButton;
+            switch(activeScreen.id) {
+                case 'welcome-screen': primaryButton = activeScreen.querySelector('button[onclick="startTournament()"]'); break;
+                case 'player-screen': primaryButton = activeScreen.querySelector('button[onclick="submitPlayers()"]'); break;
+                case 'club-screen': primaryButton = activeScreen.querySelector('button[onclick="submitClubs()"]'); break;
+                case 'spinner-screen': primaryButton = activeScreen.querySelector('#spin-button:not(.hidden)') || activeScreen.querySelector('#spinner-next-button:not(.hidden)'); break;
+                case 'manual-group-assignment-screen': primaryButton = activeScreen.querySelector('button[onclick="assignGroupsManually()"]'); break;
+            }
+            if (primaryButton) { if (activeElement.tagName === 'INPUT') { event.preventDefault(); } primaryButton.click(); }
+        });
+
+        playerCountInput.addEventListener('input', updatePlayerInputs);
+
+        function updatePlayerInputs() {
+            const count = parseInt(playerCountInput.value, 10);
+            const currentInputs = document.querySelectorAll('.player-name-input');
+            const currentValues = Array.from(currentInputs).map(input => input.value);
+            playerNamesContainer.innerHTML = '';
+            if (count > 0 && count <= 32) {
+                for (let i = 0; i < count; i++) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-lg p-3 sm:p-4 focus:ring-cyan-500 focus:border-cyan-500 player-name-input shadow-sm';
+                    input.placeholder = `Nama Pemain ${i + 1}`;
+                    if (currentValues[i]) { input.value = currentValues[i]; }
+                    input.addEventListener('input', renderPlayerBank);
+                    playerNamesContainer.appendChild(input);
+                }
+            }
+            renderPlayerBank();
+        }
+
+        function renderPlayerBank() {
+            const container = document.getElementById('player-bank-container');
+            const msg = document.getElementById('empty-bank-msg');
+            const inputs = document.querySelectorAll('.player-name-input');
+            const usedNames = Array.from(inputs).map(input => input.value.trim().toLowerCase());
+            
+            container.innerHTML = '';
+            
+            if (playerBank.length === 0) {
+                msg.classList.remove('hidden');
+            } else {
+                msg.classList.add('hidden');
+                playerBank.forEach((name, index) => {
+                    const isUsed = usedNames.includes(name.toLowerCase());
+                    const chip = document.createElement('div');
+                    chip.className = `player-chip ${isUsed ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 border-gray-300 dark:border-gray-600 cursor-not-allowed' : 'bg-white dark:bg-gray-800 border-cyan-500 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-gray-700 shadow-sm'}`;
+                    
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = name;
+                    if(!isUsed) { nameSpan.onclick = () => addPlayerFromBank(name); }
+
+                    const deleteSpan = document.createElement('span');
+                    deleteSpan.innerHTML = '&times;';
+                    deleteSpan.className = "delete-x";
+                    deleteSpan.title = "Hapus dari bank";
+                    deleteSpan.onclick = (e) => { e.stopPropagation(); deletePlayerFromBank(index); };
+
+                    chip.appendChild(nameSpan);
+                    chip.appendChild(deleteSpan);
+                    container.appendChild(chip);
+                });
+            }
+        }
+        
+        function deletePlayerFromBank(index) {
+            if(confirm(`Hapus "${playerBank[index]}" dari bank pemain?`)) {
+                playerBank.splice(index, 1);
+                saveState();
+                renderPlayerBank();
+                renderChampionHistory(); 
+            }
+        }
+        
+        function resetPlayerBank() {
+            if(confirm('Apakah Anda yakin ingin menghapus SEMUA nama dari bank pemain?')) {
+                playerBank = [];
+                saveState();
+                renderPlayerBank();
+                renderChampionHistory();
+            }
+        }
+
+        function addPlayerFromBank(name) {
+            const inputs = document.querySelectorAll('.player-name-input');
+            let filled = false;
+            for (let input of inputs) { if (input.value.trim() === '') { input.value = name; filled = true; break; } }
+            if (!filled) {
+                const currentCount = parseInt(playerCountInput.value || 0);
+                if (currentCount < 32) {
+                    playerCountInput.value = currentCount + 1;
+                    updatePlayerInputs(); 
+                    const newInputs = document.querySelectorAll('.player-name-input');
+                    newInputs[newInputs.length - 1].value = name;
+                } else { alert('Semua slot terisi atau mencapai batas maksimal!'); }
+            }
+            renderPlayerBank();
+        }
+
+        function addManualPlayerToBank() {
+            const input = document.getElementById('new-player-bank-input');
+            const name = input.value.trim();
+            if (!name) return;
+            
+            if (playerBank.some(p => p.toLowerCase() === name.toLowerCase())) { alert('Nama ini sudah ada di bank pemain.'); return; }
+            
+            playerBank.push(name);
+            saveState(); renderPlayerBank(); renderChampionHistory();
+            input.value = '';
+            showToast('Pemain berhasil ditambahkan', 'success');
+        }
+
+        function showScreen(screenId) {
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0,0); // Scroll to top for mobile
+            saveCurrentScreen(screenId);
+        }
+
+        function saveCurrentScreen(screenId) {
+             if (participants.length > 0 || (tournament && tournament.type)) { localStorage.setItem(storageKey + '_screen', screenId); }
+        }
+
+        function startTournament() {
+            const name = document.getElementById('tournament-name-input').value.trim();
+            document.getElementById('tournament-title').textContent = name || "TURNAMEN SEPAKBOLA";
+            showScreen('player-screen');
+            saveState();
+        }
+        
+        function submitPlayers() {
+            const nameInputs = document.querySelectorAll('.player-name-input');
+            const playerNames = Array.from(nameInputs).map(input => input.value.trim()).filter(Boolean);
+            if (playerNames.length !== parseInt(playerCountInput.value, 10) || playerNames.length === 0) { alert('Harap isi semua nama pemain.'); return; }
+            
+            inputPlayers = playerNames;
+            showScreen('mode-selection-screen');
+            saveState();
+        }
+
+        function selectGameMode(mode) {
+            gameMode = mode;
+            if (mode === 'individual') {
+                participants = inputPlayers.map((name, index) => ({ player: name, id: index, club: null, members: [name] }));
+                showTeamSelectionScreen();
+            } else {
+                if (inputPlayers.length % 2 !== 0) {
+                    alert(`Jumlah pemain (${inputPlayers.length}) ganjil. Tag Team butuh jumlah genap. Silakan tambah/kurangi pemain.`);
+                    showScreen('player-screen');
+                    return;
+                }
+                generateTagTeams();
+            }
+        }
+
+        function generateTagTeams() {
+            const shuffled = [...inputPlayers].sort(() => Math.random() - 0.5);
+            participants = [];
+            for (let i = 0; i < shuffled.length; i += 2) {
+                const p1 = shuffled[i];
+                const p2 = shuffled[i+1];
+                participants.push({ player: `${p1} & ${p2}`, id: i/2, club: null, members: [p1, p2] });
+            }
+            renderTagTeamResult();
+            showScreen('tag-team-result-screen');
+            saveState();
+        }
+
+        function reshuffleTagTeams() { generateTagTeams(); }
+        function confirmTagTeams() { showTeamSelectionScreen(); }
+
+        function renderTagTeamResult() {
+            const container = document.getElementById('tag-team-list');
+            container.innerHTML = '';
+            participants.forEach((p, idx) => {
+                const div = document.createElement('div');
+                div.className = "bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm flex justify-between items-center border border-gray-200 dark:border-gray-700";
+                div.innerHTML = `<span class="font-bold text-cyan-600 dark:text-cyan-400">Tim ${idx + 1}</span><span class="font-medium text-gray-800 dark:text-white text-right">${p.player}</span>`;
+                container.appendChild(div);
+            });
+        }
+
+        function showTeamSelectionScreen() { 
+            const count = participants.length;
+            if (clubs.length === 0) {
+                let filler = [];
+                if (clubDataBank.length < count) {
+                     while (filler.length < count) filler = filler.concat(clubDataBank);
+                } else { filler = clubDataBank; }
+                document.getElementById('club-names').value = filler.slice(0, count).join('\n');
+            }
+            showScreen('club-screen'); 
+            renderTeamBank(); 
+        }
+        
+        function backFromClubScreen() {
+             if (gameMode === 'tag_team') { showScreen('tag-team-result-screen'); } 
+             else { showScreen('mode-selection-screen'); }
+        }
+
+        function submitClubs() {
+            const clubNamesText = document.getElementById('club-names').value;
+            clubs = clubNamesText.split('\n').map(name => name.trim()).filter(Boolean);
+            if (clubs.length < participants.length) { alert(`Jumlah tim (${clubs.length}) tidak boleh kurang dari jumlah peserta (${participants.length}).`); return; }
+            showScreen('assignment-choice-screen');
+            saveState();
+        }
+        
+        function renderTeamBank() {
+            const container = document.getElementById('club-bank-container');
+            const textarea = document.getElementById('club-names');
+            const teamType = document.getElementById('team-type-select').value;
+            document.getElementById('team-bank-title').textContent = teamType === 'club' ? 'Bank Data Klub' : 'Bank Data Negara';
+            const dataBank = teamType === 'club' ? clubDataBank : countryDataBank;
+            const selectedTeams = textarea.value.split('\n').map(c => c.trim().toLowerCase()).filter(Boolean);
+            container.innerHTML = '';
+            dataBank.forEach(team => {
+                const button = document.createElement('button');
+                button.textContent = team;
+                button.className = 'club-bank-btn bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 hover:border-cyan-400 text-xs sm:text-sm p-3 rounded-xl transition-all duration-200 text-left shadow-sm';
+                if (selectedTeams.includes(team.toLowerCase())) { 
+                    button.disabled = true; 
+                    button.classList.add('opacity-50', 'cursor-not-allowed', 'bg-gray-100');
+                } else { button.onclick = () => addTeamFromBank(team); }
+                container.appendChild(button);
+            });
+        }
+
+        function addTeamFromBank(teamName) {
+            const textarea = document.getElementById('club-names');
+            if (textarea.value.trim() === '') { textarea.value = teamName; } else { textarea.value += '\n' + teamName; }
+            renderTeamBank();
+        }
+
+        function setupSpinner() {
+            spinnerParticipants = [...participants].sort(() => Math.random() - 0.5);
+            currentSpinnerIndex = 0;
+            participantClubAssignments = [];
+            availableClubs = [...clubs];
+            document.getElementById('spin-results').innerHTML = '';
+            document.getElementById('spinner-next-button').classList.add('hidden');
+            document.getElementById('spin-button').disabled = false;
+            document.getElementById('spin-button').classList.remove('hidden');
+            updateSpinnerInfo();
+            drawSpinnerWheel();
+        }
+
+        function updateSpinnerInfo() {
+            if (currentSpinnerIndex < spinnerParticipants.length) {
+                document.getElementById('current-player-spinner').textContent = spinnerParticipants[currentSpinnerIndex].player;
+                document.getElementById('remaining-clubs-count').textContent = availableClubs.length;
+            } else {
+                document.getElementById('spinner-info').innerHTML = '<p class="text-xl font-bold text-green-500">Semua peserta telah mendapatkan tim!</p>';
+                document.getElementById('spin-button').classList.add('hidden');
+                document.getElementById('spinner-next-button').classList.remove('hidden');
+            }
+        }
+
+        function drawSpinnerWheel() {
+            const canvas = document.getElementById('spinner-canvas');
+            if (!canvas.getContext) return;
+            const numClubs = availableClubs.length;
+            if (numClubs === 0) return;
+            const arc = (2 * Math.PI) / numClubs;
+            const radius = canvas.width / 2 - 10;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const colors = ['#dc2626', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#84cc16'];
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 4;
+            for (let i = 0; i < numClubs; i++) {
+                const angle = startAngle + i * arc;
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, angle, angle + arc, false);
+                ctx.arc(centerX, centerY, 0, angle + arc, angle, true);
+                ctx.fill();
+                ctx.stroke();
+                ctx.save();
+                ctx.fillStyle = "white";
+                ctx.font = 'bold 15px Inter, sans-serif';
+                ctx.translate(centerX + Math.cos(angle + arc / 2) * radius * 0.75, centerY + Math.sin(angle + arc / 2) * radius * 0.75);
+                ctx.rotate(angle + arc / 2 + Math.PI / 2);
+                const text = availableClubs[i];
+                ctx.fillText(text, -ctx.measureText(text).width / 2, 0);
+                ctx.restore();
+            }
+        }
+
+        function easeOut(t, b, c, d) { const ts = (t /= d) * t; const tc = ts * t; return b + c * (tc + -3 * ts + 3 * t); }
+
+        function rotateWheel() {
+            spinTime += 20;
+            if (spinTime >= spinTimeTotal) { stopRotateWheel(); return; }
+            const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
+            startAngle += (spinAngle * Math.PI / 180);
+            drawSpinnerWheel();
+            window.requestAnimationFrame(rotateWheel);
+        }
+
+        function stopRotateWheel() {
+            const numClubs = availableClubs.length;
+            if (numClubs === 0) return;
+            const arc = (2 * Math.PI) / numClubs;
+            const normalizedAngle = (startAngle % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+            const winningAngle = (2 * Math.PI - normalizedAngle) % (2 * Math.PI);
+            let winningIndex = Math.floor(winningAngle / arc);
+            
+            if (winningIndex >= numClubs) winningIndex = numClubs - 1;
+            if (winningIndex < 0) winningIndex = 0;
+            
+            const selectedClub = availableClubs[winningIndex];
+            if (!selectedClub) { finalizeSpin(availableClubs[0]); } else { finalizeSpin(selectedClub); }
+        }
+
+        function spinClub() {
+            if (currentSpinnerIndex >= spinnerParticipants.length) return;
+            document.getElementById('spin-button').disabled = true;
+            spinAngleStart = Math.random() * 10 + 10;
+            spinTime = 0;
+            spinTimeTotal = Math.random() * 3000 + 5000;
+            rotateWheel();
+        }
+
+        function finalizeSpin(selectedClub) {
+            try {
+                const clubIndex = availableClubs.indexOf(selectedClub);
+                if(clubIndex > -1) { availableClubs.splice(clubIndex, 1); }
+
+                const currentParticipant = spinnerParticipants[currentSpinnerIndex];
+                if (!currentParticipant) {
+                     currentSpinnerIndex++; 
+                     updateSpinnerInfo();
+                     document.getElementById('spin-button').disabled = false;
+                     return;
+                }
+
+                currentParticipant.club = selectedClub;
+                participantClubAssignments.push(currentParticipant);
+
+                document.getElementById('spinner-info').innerHTML = `<p class="text-2xl sm:text-3xl font-bold text-yellow-500 animate-pulse mt-2">${currentParticipant.player} <br><span class="text-xl text-white">mendapat</span> <br>${selectedClub}!</p>`;
+
+                const resultElement = document.createElement('div');
+                resultElement.className = 'spinner-result bg-white dark:bg-gray-800 p-3 rounded-xl shadow-sm flex flex-col sm:flex-row sm:justify-between items-center border border-gray-100 dark:border-gray-700 text-center sm:text-left';
+                resultElement.innerHTML = `<span class="font-medium text-gray-800 dark:text-gray-200">${currentParticipant.player}</span><span class="font-bold text-cyan-600 dark:text-cyan-400 mt-1 sm:mt-0">${selectedClub}</span>`;
+                document.getElementById('spin-results').appendChild(resultElement);
+                
+                currentSpinnerIndex++;
+                saveState(); 
+                
+                setTimeout(() => {
+                     if (currentSpinnerIndex < spinnerParticipants.length) {
+                        const infoContainer = document.getElementById('spinner-info');
+                        infoContainer.innerHTML = `<div class="flex flex-col items-center justify-center"><p class="text-lg">Giliran: <span id="current-player-spinner" class="font-bold text-cyan-600 dark:text-cyan-400 text-xl"></span></p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sisa tim: <span id="remaining-clubs-count" class="font-bold"></span></p></div>`;
+                        updateSpinnerInfo();
+                        drawSpinnerWheel();
+                        document.getElementById('spin-button').disabled = false;
+                    } else {
+                        document.getElementById('spinner-info').innerHTML = '<p class="text-xl font-bold text-green-500">Semua peserta telah mendapatkan tim!</p>';
+                        document.getElementById('spin-button').classList.add('hidden');
+                        document.getElementById('spinner-next-button').classList.remove('hidden');
+                    }
+                }, 2500);
+            } catch (e) {
+                console.error("Error in finalizeSpin:", e);
+                document.getElementById('spin-button').disabled = false;
+            }
+        }
+
+        function setupManualClubAssignment() {
+            const container = document.getElementById('manual-club-assignment-container');
+            container.innerHTML = '';
+            availableClubs = [...clubs]; 
+            const clubOptions = availableClubs.map(club => `<option value="${club}">${club}</option>`).join('');
+            participants.forEach(p => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'bg-gray-50 dark:bg-gray-800 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between border border-gray-200 dark:border-gray-700 shadow-sm gap-3';
+                playerDiv.innerHTML = `<div class="w-full sm:w-auto"><p class="font-bold text-gray-800 dark:text-white">${p.player}</p></div><select class="manual-club-select w-full sm:w-64 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-3 focus:ring-cyan-500" data-player-id="${p.id}"><option value="">-- Pilih Tim --</option>${clubOptions}</select>`;
+                container.appendChild(playerDiv);
+            });
+            showScreen('manual-club-assignment-screen');
+        }
+
+        function finalizeManualAssignment() {
+            const selects = document.querySelectorAll('.manual-club-select');
+            const chosenClubs = new Set();
+            let allAssigned = true;
+            let duplicate = false;
+            participantClubAssignments = [];
+            for (const select of selects) {
+                const playerId = parseFloat(select.dataset.playerId);
+                const clubName = select.value;
+                if (!clubName) allAssigned = false;
+                if (chosenClubs.has(clubName)) duplicate = true;
+                if(clubName) chosenClubs.add(clubName);
+                const participant = participants.find(p => p.id === playerId);
+                if(participant) { participant.club = clubName; participantClubAssignments.push(participant); }
+            }
+            if (!allAssigned) return showToast('Semua peserta harus mendapatkan satu tim.', 'error');
+            if (duplicate) return showToast('Satu tim tidak boleh dipilih oleh lebih dari satu peserta.', 'error');
+            showScreen('format-screen');
+            saveState();
+        }
+
+        function selectFormat(format) {
+            tournament = { type: format, data: {} };
+            switch (format) {
+                case 'knockout':
+                case 'home_away':
+                    generateKnockoutMatches([...participantClubAssignments], format === 'home_away'); 
+                    showScreen('match-screen'); 
+                    break;
+                case 'group': setupGroupConfig(); break;
+                case 'league': generateLeagueFixtures(); showScreen('league-screen'); break;
+            }
+            saveState();
+        }
+        
+        function generateRoundRobinFixtures(participants) {
+            const fixtures = [];
+            if (participants.length < 2) return fixtures;
+            for (let i = 0; i < participants.length; i++) {
+                for (let j = i + 1; j < participants.length; j++) {
+                    fixtures.push({ player1: participants[i], player2: participants[j], score1: null, score2: null, });
+                }
+            }
+            return fixtures;
+        }
+
+        function getBracketRoundName(roundIndex, totalRounds) {
+            const roundsFromFinal = totalRounds - 1 - roundIndex;
+            if (roundsFromFinal === 0) return "Final";
+            if (roundsFromFinal === 1) return "Semifinal";
+            if (roundsFromFinal === 2) return "Perempat Final";
+            return "Penyisihan"; 
+        }
+
+        function generateKnockoutMatches(participants, isHomeAway = false, isSeeded = false) {
+            let initialMatches = [];
+            let paddedParticipants = [...participants];
+
+            if (isSeeded) {
+                initialMatches = participants;
+            } else {
+                const originalSize = participants.length;
+                if (originalSize > 1) {
+                    let nextPowerOfTwo = Math.pow(2, Math.ceil(Math.log2(originalSize)));
+                    while (paddedParticipants.length < nextPowerOfTwo) {
+                        paddedParticipants.push({ player: 'BYE', club: '-' });
+                    }
+                }
+                
+                let shuffled = paddedParticipants.sort(() => Math.random() - 0.5);
+                for (let i = 0; i < shuffled.length; i += 2) {
+                     if (shuffled[i+1]?.player === 'BYE') {
+                        initialMatches.push({ player1: shuffled[i], player2: shuffled[i+1], score1: 1, score2: 0 });
+                    } else if (shuffled[i]?.player === 'BYE') {
+                        initialMatches.push({ player1: shuffled[i+1], player2: shuffled[i], score1: 1, score2: 0 });
+                    } else {
+                         const match = { player1: shuffled[i], player2: shuffled[i+1], score1: null, score2: null };
+                        if(isHomeAway){ match.leg2_score1 = null; match.leg2_score2 = null; }
+                        initialMatches.push(match);
+                    }
+                }
+            }
+            
+            tournament.data.rounds = [initialMatches];
+            if (initialMatches.length > 0) {
+                let numMatches = initialMatches.length;
+                while (numMatches > 1) {
+                    numMatches /= 2;
+                    const nextRound = [];
+                    for (let m = 0; m < numMatches; m++) {
+                        const matchTemplate = { player1: { player: 'TBD', club: '' }, player2: { player: 'TBD', club: '' }, score1: null, score2: null };
+                        if (isHomeAway) { matchTemplate.leg2_score1 = null; matchTemplate.leg2_score2 = null; }
+                        nextRound.push(matchTemplate);
+                    }
+                    tournament.data.rounds.push(nextRound);
+                }
+            }
+            tournament.data.isHomeAway = isHomeAway;
+            renderKnockoutMatches();
+        }
+
+        function getWinner(match) {
+            if (!match || !match.player1 || !match.player2) return null;
+            if (match.player2.player === 'BYE') return match.player1;
+            if (match.player1.player === 'TBD' || match.player2.player === 'TBD') return null;
+
+            if (tournament.data.isHomeAway) {
+                 if (match.score1 === null || match.score2 === null || match.leg2_score1 === null || match.leg2_score2 === null) return null;
+                const agg1 = match.score1 + match.leg2_score1;
+                const agg2 = match.score2 + match.leg2_score2;
+                if(agg1 > agg2) return match.player1;
+                if(agg2 > agg1) return match.player2;
+                return { player: 'DRAW', club: 'Perlu adu penalti' };
+            } else {
+                if (match.score1 === null || match.score2 === null || match.score1 === match.score2) return null;
+                return match.score1 > match.score2 ? match.player1 : match.player2;
+            }
+        }
+
+        function renderKnockoutMatches() {
+            const title = document.getElementById('match-title');
+            title.textContent = tournament.data.isHomeAway ? 'Bagan Home & Away' : 'Bagan Sistem Gugur';
+            document.getElementById('winner-container').classList.add('hidden');
+            document.getElementById('tournament-board-container').classList.add('hidden');
+
+            const container = document.getElementById('match-container');
+            container.innerHTML = '';
+
+            const allRounds = tournament.data.rounds;
+            if (!allRounds || allRounds.length === 0) return;
+
+            const totalRounds = allRounds.length;
+            const finalMatch = allRounds[totalRounds - 1][0];
+            const finalWinner = getWinner(finalMatch);
+
+            const bracketWrapper = document.createElement('div');
+            bracketWrapper.className = 'bracket-container';
+
+            const leftSide = document.createElement('div'); leftSide.className = 'bracket-column bracket-left';
+            const rightSide = document.createElement('div'); rightSide.className = 'bracket-column bracket-right';
+            const centerSide = document.createElement('div'); centerSide.className = 'bracket-center';
+
+            for (let r = 0; r < totalRounds - 1; r++) {
+                const roundMatches = allRounds[r];
+                const roundName = getBracketRoundName(r, totalRounds);
+                
+                const leftCol = document.createElement('div');
+                leftCol.className = `bracket-column round-${r} ${r === totalRounds - 2 ? 'column-last' : ''}`;
+                leftCol.innerHTML = `<div class="round-header">${roundName}</div>`;
+                const rightCol = document.createElement('div');
+                rightCol.className = `bracket-column round-${r} ${r === totalRounds - 2 ? 'column-last' : ''}`;
+                rightCol.innerHTML = `<div class="round-header">${roundName}</div>`;
+
+                const half = Math.ceil(roundMatches.length / 2);
+                
+                for (let i = 0; i < half; i++) {
+                    const matchWrapper = document.createElement('div');
+                    matchWrapper.className = 'match-wrapper';
+                    matchWrapper.appendChild(createMatchBox(roundMatches[i], r, i));
+                    leftCol.appendChild(matchWrapper);
+                }
+                for (let i = half; i < roundMatches.length; i++) {
+                    const matchWrapper = document.createElement('div');
+                    matchWrapper.className = 'match-wrapper';
+                    matchWrapper.appendChild(createMatchBox(roundMatches[i], r, i));
+                    rightCol.appendChild(matchWrapper);
+                }
+
+                leftSide.appendChild(leftCol);
+                rightSide.prepend(rightCol); 
+            }
+
+            centerSide.innerHTML = `<div class="trophy-glow">🏆</div><div class="round-header text-yellow-500 text-lg mt-2 mb-4">FINAL</div>`;
+            const finalBox = createMatchBox(finalMatch, totalRounds - 1, 0, true);
+            finalBox.innerHTML += `<div class="final-connector-left"></div><div class="final-connector-right"></div>`;
+            centerSide.appendChild(finalBox);
+
+            if(finalWinner && finalWinner.player !== 'TBD') {
+                const wDiv = document.createElement('div');
+                wDiv.className = "mt-6 text-center animate-bounce";
+                wDiv.innerHTML = `<div class="text-gray-400 text-xs uppercase tracking-widest">JUARA</div><div class="text-2xl font-bold text-yellow-400">${finalWinner.player}</div><div class="text-sm text-gray-500">${finalWinner.club}</div>`;
+                centerSide.appendChild(wDiv);
+                displayWinner(finalWinner);
+            }
+
+            bracketWrapper.appendChild(leftSide);
+            bracketWrapper.appendChild(centerSide);
+            bracketWrapper.appendChild(rightSide);
+            container.appendChild(bracketWrapper);
+            
+            container.querySelectorAll('.score-display, .score-input').forEach(input => { input.addEventListener('change', updateScore); });
+        }
+
+        function createMatchBox(match, rIndex, mIndex, isFinal = false) {
+            const box = document.createElement('div');
+            box.className = 'match-box'; 
+
+            const p1 = match.player1 || { player: 'TBD', club: '-' };
+            const p2 = match.player2 || { player: 'TBD', club: '-' };
+            const winner = getWinner(match);
+            const isP1Winner = winner && winner.id === p1.id;
+            const isP2Winner = winner && winner.id === p2.id;
+            const isEditable = (p1.player !== 'TBD' && p2.player !== 'TBD' && p2.player !== 'BYE');
+
+            let score1Input, score2Input, extraInputHTML = '';
+            
+            if (tournament.data.isHomeAway) {
+                const agg1 = (match.score1||0) + (match.leg2_score1||0);
+                const agg2 = (match.score2||0) + (match.leg2_score2||0);
+                score1Input = `<div class="text-xs text-center w-8"><div class="text-gray-400">Agg</div><div class="font-bold text-white">${agg1}</div></div>`;
+                score2Input = `<div class="text-xs text-center w-8"><div class="text-gray-400">Agg</div><div class="font-bold text-white">${agg2}</div></div>`;
+                extraInputHTML = `
+                <div class="bg-gray-800 border-t border-gray-600 p-2 flex justify-between text-xs text-gray-400 rounded-b-8px">
+                    <div class="flex gap-2 items-center">
+                        <span class="font-bold text-gray-500">L1</span>
+                        <input type="number" min="0" class="w-8 p-1 bg-gray-700 text-white text-center border border-gray-600 rounded" value="${match.score1??''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-leg="1" data-player="1">
+                        <input type="number" min="0" class="w-8 p-1 bg-gray-700 text-white text-center border border-gray-600 rounded" value="${match.score2??''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-leg="1" data-player="2">
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <span class="font-bold text-gray-500">L2</span>
+                        <input type="number" min="0" class="w-8 p-1 bg-gray-700 text-white text-center border border-gray-600 rounded" value="${match.leg2_score1??''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-leg="2" data-player="1">
+                        <input type="number" min="0" class="w-8 p-1 bg-gray-700 text-white text-center border border-gray-600 rounded" value="${match.leg2_score2??''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-leg="2" data-player="2">
+                    </div>
+                </div>`;
+            } else {
+                score1Input = `<input type="number" min="0" class="score-display" value="${match.score1 ?? ''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-player="1" ${!isEditable ? 'disabled' : ''}>`;
+                score2Input = `<input type="number" min="0" class="score-display" value="${match.score2 ?? ''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-player="2" ${!isEditable ? 'disabled' : ''}>`;
+            }
+
+            box.innerHTML = `
+                <div class="match-row ${isP1Winner ? 'winner rounded-t-[7px]' : ''}">
+                    <div class="player-info">
+                        <div class="player-name" title="${p1.player}">${p1.player}</div>
+                        <div class="player-club">${p1.club}</div>
+                    </div>
+                    ${!tournament.data.isHomeAway ? score1Input : ''}
+                </div>
+                <div class="match-row ${isP2Winner ? 'winner' : ''} ${!tournament.data.isHomeAway ? 'rounded-b-[7px]' : ''}">
+                    <div class="player-info">
+                        <div class="player-name" title="${p2.player}">${p2.player}</div>
+                        <div class="player-club">${p2.club}</div>
+                    </div>
+                    ${!tournament.data.isHomeAway ? score2Input : ''}
+                </div>
+                ${extraInputHTML}
+            `;
+            return box;
+        }
+
+        function updateScore(e) {
+            const { roundIndex, matchIndex, player, leg, group } = e.target.dataset;
+            const rIndex = parseInt(roundIndex);
+            const mIndex = parseInt(matchIndex);
+            const value = e.target.value === '' ? null : parseInt(e.target.value, 10);
+            
+            if (tournament.type === 'knockout' || tournament.type === 'home_away' || tournament.type === 'knockout_combined') {
+                const match = tournament.data.rounds[rIndex][mIndex];
+                if (leg === '1') { if (player === '1') match.score1 = value; else match.score2 = value; } 
+                else if (leg === '2') { if (player === '1') match.leg2_score1 = value; else match.leg2_score2 = value; }
+                else { if (player === '1') match.score1 = value; else match.score2 = value; }
+                
+                for (let r = rIndex; r < tournament.data.rounds.length - 1; r++) {
+                    const currentRound = tournament.data.rounds[r];
+                    const nextRound = tournament.data.rounds[r + 1];
+                    for (let m = 0; m < currentRound.length; m++) {
+                        const winner = getWinner(currentRound[m]);
+                        const nextMatch = nextRound[Math.floor(m / 2)];
+                        if (nextMatch) { if (m % 2 === 0) { nextMatch.player1 = winner; } else { nextMatch.player2 = winner; } }
+                    }
+                }
+                renderKnockoutMatches();
+            } else if (tournament.type === 'group') {
+                tournament.data.groups[group].matches[matchIndex][`score${player}`] = value;
+                calculateStandings(group); renderGroupStage(); saveState();
+            } else if (tournament.type === 'league') {
+                tournament.data.matches[matchIndex][`score${player}`] = value;
+                calculateStandings(); renderLeague(); saveState();
+            }
+        }
+        
+        function setupGroupConfig() {
+            const numPlayers = participants.length;
+            if (numPlayers < 4) { alert('Format Fase Grup membutuhkan minimal 4 pemain.'); return; }
+            const select = document.getElementById('num-groups-select');
+            select.innerHTML = '';
+            const options = [];
+            if (numPlayers >= 4) options.push(2); if (numPlayers >= 8) options.push(4); if (numPlayers >= 16) options.push(8);
+            options.forEach(count => {
+                const option = document.createElement('option');
+                option.value = count;
+                const basePlayersPerGroup = Math.floor(numPlayers / count); const extraPlayers = numPlayers % count;
+                let description = (extraPlayers === 0) ? `${basePlayersPerGroup} pemain/grup` : `sekitar ${basePlayersPerGroup}-${basePlayersPerGroup + 1} pemain/grup`;
+                option.textContent = `${count} Grup (${description})`;
+                select.appendChild(option);
+            });
+            showScreen('group-config-screen');
+        }
+
+        function generateGroupStage(isRandom) {
+            if (!isRandom) return;
+            let shuffled = [...participantClubAssignments].sort(() => Math.random() - 0.5);
+            const numGroups = parseInt(document.getElementById('num-groups-select').value);
+            tournament.data.groups = {};
+            for (let i = 0; i < numGroups; i++) { const groupName = `Grup ${String.fromCharCode(65 + i)}`; tournament.data.groups[groupName] = { players: [], matches: [], standings: {} }; }
+            shuffled.forEach((p, i) => { const groupName = `Grup ${String.fromCharCode(65 + (i % numGroups))}`; tournament.data.groups[groupName].players.push(p); });
+            finishGroupSetup();
+        }
+
+        function setupManualGroupAssignment() {
+            const container = document.getElementById('manual-assignment-container');
+            container.innerHTML = '';
+            const numGroups = parseInt(document.getElementById('num-groups-select').value);
+            const groupOptions = Array.from({length: numGroups}, (_, i) => `Grup ${String.fromCharCode(65 + i)}`);
+            participantClubAssignments.forEach(p => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'bg-gray-50 dark:bg-gray-800 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between border border-gray-200 dark:border-gray-700 gap-3';
+                const select = document.createElement('select');
+                select.className = 'w-full sm:w-auto bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg p-3 group-select';
+                select.dataset.playerId = p.id;
+                groupOptions.forEach(opt => { const option = document.createElement('option'); option.value = opt; option.textContent = opt; select.appendChild(option); });
+                playerDiv.innerHTML = `<div class="w-full sm:w-auto"><p class="font-bold">${p.player}</p><p class="text-xs text-gray-500">${p.club}</p></div>`;
+                playerDiv.appendChild(select);
+                container.appendChild(playerDiv);
+            });
+            showScreen('manual-group-assignment-screen');
+        }
+
+        function assignGroupsManually() {
+            const numGroups = parseInt(document.getElementById('num-groups-select').value);
+            tournament.data.groups = {};
+            for (let i = 0; i < numGroups; i++) { const groupName = `Grup ${String.fromCharCode(65 + i)}`; tournament.data.groups[groupName] = { players: [], matches: [], standings: {} }; }
+            const selects = document.querySelectorAll('.group-select');
+            selects.forEach(select => {
+                const playerId = parseFloat(select.dataset.playerId); const groupName = select.value;
+                const player = participantClubAssignments.find(p => p.id === playerId);
+                if (player && tournament.data.groups[groupName]) { tournament.data.groups[groupName].players.push(player); }
+            });
+            for (const group of Object.values(tournament.data.groups)) { if (group.players.length === 0) { return alert('Setiap grup harus memiliki setidaknya satu pemain.'); } }
+            finishGroupSetup();
+        }
+
+        function finishGroupSetup() {
+             Object.keys(tournament.data.groups).forEach(g => {
+                const group = tournament.data.groups[g];
+                group.matches = generateRoundRobinFixtures(group.players);
+                group.players.forEach(p => { group.standings[p.id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 }; });
+            });
+            renderGroupStage();
+            showScreen('group-stage-screen');
+        }
+        
+        function renderGroupStage() {
+            const container = document.getElementById('group-stage-container');
+            container.innerHTML = '';
+            Object.entries(tournament.data.groups).forEach(([groupName, group]) => {
+                const groupDiv = document.createElement('div');
+                let standingsHTML = `<div class="bg-gray-50 dark:bg-gray-800 rounded-xl overflow-hidden shadow-sm border border-gray-200 dark:border-gray-700 mb-8"><h3 class="text-lg font-bold text-white bg-cyan-700 px-4 py-3">${groupName} - Klasemen</h3><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"><tr><th class="text-left p-3">Pemain</th><th class="p-3">M</th><th class="p-3">M</th><th class="p-3">S</th><th class="p-3">K</th><th class="p-3">GM</th><th class="p-3">GA</th><th class="p-3">SG</th><th class="p-3">Poin</th></tr></thead><tbody>`;
+                const sortedStandings = group.players.sort((a,b) => { const stA = group.standings[a.id]; const stB = group.standings[b.id]; if (stB.pts !== stA.pts) return stB.pts - stA.pts; if (stB.gd !== stA.gd) return stB.gd - stA.gd; return stB.gf - stA.gf; });
+                sortedStandings.forEach((p, index) => { const s = group.standings[p.id]; const rowClass = index % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-900/50'; standingsHTML += `<tr class="${rowClass} border-b dark:border-gray-700"><td class="text-left p-3 font-semibold">${p.player} <span class="block text-xs text-gray-500 dark:text-gray-400 font-normal mt-0.5">(${p.club})</span></td><td class="p-3 text-center">${s.p}</td><td class="p-3 text-center">${s.w}</td><td class="p-3 text-center">${s.d}</td><td class="p-3 text-center">${s.l}</td><td class="p-3 text-center">${s.gf}</td><td class="p-3 text-center">${s.ga}</td><td class="p-3 text-center">${s.gd}</td><td class="font-bold text-lg p-3 text-center text-cyan-600 dark:text-cyan-400">${s.pts}</td></tr>`; });
+                standingsHTML += '</tbody></table></div></div>';
+                let matchesHTML = `<h3 class="text-md font-bold text-gray-600 dark:text-gray-300 mt-6 mb-3 uppercase tracking-wider">${groupName} - Pertandingan</h3><div class="space-y-3">`;
+                group.matches.forEach((match, index) => {
+                     const score1 = match.score1 !== null ? match.score1 : ''; const score2 = match.score2 !== null ? match.score2 : '';
+                     matchesHTML += `<div class="bg-white dark:bg-gray-800 p-4 rounded-xl flex items-center justify-between shadow-sm border border-gray-200 dark:border-gray-700"><div class="text-right w-[40%]"><span class="block font-bold text-sm sm:text-base">${match.player1.player}</span><span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 uppercase">${match.player1.club}</span></div><div class="flex items-center gap-2 font-bold px-2"><input type="number" min="0" class="w-10 h-10 text-center bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg score-input" value="${score1}" data-group="${groupName}" data-match-index="${index}" data-player="1"><span class="text-gray-400">-</span><input type="number" min="0" class="w-10 h-10 text-center bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg score-input" value="${score2}" data-group="${groupName}" data-match-index="${index}" data-player="2"></div><div class="text-left w-[40%]"><span class="block font-bold text-sm sm:text-base">${match.player2.player}</span><span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 uppercase">${match.player2.club}</span></div></div>`;
+                });
+                matchesHTML += `</div>`;
+                groupDiv.innerHTML = standingsHTML + matchesHTML;
+                container.appendChild(groupDiv);
+            });
+            container.querySelectorAll('.score-input').forEach(input => input.addEventListener('change', updateScore));
+        }
+
+        function finishGroupStage() {
+            for (const group of Object.values(tournament.data.groups)) { for (const match of group.matches) { if (match.score1 === null || match.score2 === null) { return showToast('Harap isi semua skor di semua grup.', 'error'); } } }
+            const groupWinners = []; const groupRunnersUp = []; const sortedGroupNames = Object.keys(tournament.data.groups).sort();
+            for (const groupName of sortedGroupNames) {
+                const group = tournament.data.groups[groupName];
+                const sortedPlayers = [...group.players].sort((a,b) => { const stA = group.standings[a.id]; const stB = group.standings[b.id]; if (stB.pts !== stA.pts) return stB.pts - stA.pts; if (stB.gd !== stA.gd) return stB.gd - stA.gd; return stB.gf - stA.gf; });
+                if (sortedPlayers.length > 0) groupWinners.push(sortedPlayers[0]); if (sortedPlayers.length > 1) groupRunnersUp.push(sortedPlayers[1]);
+            }
+            if (groupWinners.length + groupRunnersUp.length < 2) { if(groupWinners.length === 1) { displayWinner(groupWinners[0]); showScreen('match-screen'); } else { showToast('Tidak cukup pemain untuk lolos ke babak gugur.', 'error'); } return; }
+            const roundMatches = [];
+            if (sortedGroupNames.length === 2) { 
+                if (groupWinners[0] && groupRunnersUp[1]) roundMatches.push({ player1: groupWinners[0], player2: groupRunnersUp[1], score1: null, score2: null });
+                if (groupWinners[1] && groupRunnersUp[0]) roundMatches.push({ player1: groupWinners[1], player2: groupRunnersUp[0], score1: null, score2: null });
+            } else if (sortedGroupNames.length === 4) {
+                if (groupWinners[0] && groupRunnersUp[1]) roundMatches.push({ player1: groupWinners[0], player2: groupRunnersUp[1], score1: null, score2: null });
+                if (groupWinners[2] && groupRunnersUp[3]) roundMatches.push({ player1: groupWinners[2], player2: groupRunnersUp[3], score1: null, score2: null });
+                if (groupWinners[1] && groupRunnersUp[0]) roundMatches.push({ player1: groupWinners[1], player2: groupRunnersUp[0], score1: null, score2: null });
+                if (groupWinners[3] && groupRunnersUp[2]) roundMatches.push({ player1: groupWinners[3], player2: groupRunnersUp[2], score1: null, score2: null });
+            } else { 
+                const shuffledRunnersUp = [...groupRunnersUp].sort(() => Math.random() - 0.5);
+                groupWinners.forEach((winner, i) => { if (shuffledRunnersUp[i]) { roundMatches.push({ player1: winner, player2: shuffledRunnersUp[i], score1: null, score2: null }); } });
+            }
+            const pairedWinners = roundMatches.map(m => m.player1.id);
+            const unpairedWinners = groupWinners.filter(w => !pairedWinners.includes(w.id));
+            unpairedWinners.forEach(winner => { roundMatches.push({ player1: winner, player2: { player: 'BYE', club: '-' }, score1: 1, score2: 0 }); });
+            if (roundMatches.length === 0) { showToast('Gagal membuat pertandingan babak gugur.', 'error'); return; }
+            tournament.type = 'knockout_combined'; 
+            tournament.knockoutData = { rounds: [], winners: groupWinners, runnersUp: groupRunnersUp }; 
+            generateKnockoutMatches(roundMatches, false, true); 
+            showScreen('match-screen');
+            renderTournamentBoard();
+        }
+
+        function renderTournamentBoard() {
+             const boardContainer = document.getElementById('tournament-board-content');
+             boardContainer.innerHTML = ''; 
+             let groupSummaryHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-8">`;
+             for(const gName in tournament.data.groups) {
+                 const sorted = Object.values(tournament.data.groups[gName].standings).sort((a,b) => b.pts - a.pts);
+                 groupSummaryHTML += `<div class="bg-gray-50 dark:bg-gray-800 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm"><h4 class="bg-gray-200 dark:bg-gray-700 text-center font-bold py-2 text-sm">${gName}</h4><ul class="p-2 space-y-1">` + sorted.map((s,i) => `<li class="flex justify-between items-center text-xs p-1 rounded ${i<2?'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-semibold':''}"><span class="truncate pr-2">${s.player}</span> <span>${s.pts}</span></li>`).join('') + `</ul></div>`;
+             }
+             groupSummaryHTML += `</div>`;
+             const container = document.getElementById('tournament-board-container');
+             container.classList.remove('hidden');
+             container.innerHTML = `<div class="tournament-board mt-8"><h3 class="text-center font-bold mb-6 text-xl uppercase tracking-widest text-gray-500">Ringkasan Fase Grup</h3>${groupSummaryHTML}</div>`;
+        }
+
+        function generateLeagueFixtures() {
+            tournament.data.matches = generateRoundRobinFixtures([...participantClubAssignments]);
+            tournament.data.standings = {};
+            participantClubAssignments.forEach(p => { tournament.data.standings[p.id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 }; });
+            renderLeague();
+        }
+
+        function renderLeague() {
+            const container = document.getElementById('league-container');
+            container.innerHTML = '';
+            const sortedPlayers = [...participantClubAssignments].sort((a, b) => { const stA = tournament.data.standings[a.id]; const stB = tournament.data.standings[b.id]; if (stB.pts !== stA.pts) return stB.pts - stA.pts; if (stB.gd !== stA.gd) return stB.gd - stA.gd; return stB.gf - stA.gf; });
+            
+            let standingsHTML = `<div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-sm border border-gray-200 dark:border-gray-700 mb-8"><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300"><tr><th class="text-left p-4">Pemain</th><th class="p-4 text-center">M</th><th class="p-4 text-center">M</th><th class="p-4 text-center">S</th><th class="p-4 text-center">K</th><th class="p-4 text-center hidden sm:table-cell">GM</th><th class="p-4 text-center hidden sm:table-cell">GA</th><th class="p-4 text-center">SG</th><th class="p-4 text-center">Poin</th></tr></thead><tbody class="divide-y divide-gray-200 dark:divide-gray-700">`;
+            sortedPlayers.forEach((p, index) => { 
+                const s = tournament.data.standings[p.id]; 
+                const rowClass = index === 0 ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''; 
+                standingsHTML += `<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition ${rowClass}"><td class="text-left p-4"><span class="font-bold block">${p.player}</span><span class="text-xs text-gray-500 dark:text-gray-400 block mt-0.5">${p.club}</span></td><td class="p-4 text-center">${s.p}</td><td class="p-4 text-center">${s.w}</td><td class="p-4 text-center">${s.d}</td><td class="p-4 text-center">${s.l}</td><td class="p-4 text-center hidden sm:table-cell">${s.gf}</td><td class="p-4 text-center hidden sm:table-cell">${s.ga}</td><td class="p-4 text-center">${s.gd}</td><td class="font-bold text-lg p-4 text-center text-cyan-600 dark:text-cyan-400">${s.pts}</td></tr>`; 
+            });
+            standingsHTML += '</tbody></table></div></div>';
+            
+            let matchesHTML = `<h3 class="text-lg font-bold text-gray-500 dark:text-gray-400 mt-6 mb-4 text-center uppercase tracking-widest">Jadwal Pertandingan</h3><div class="space-y-3">`;
+            tournament.data.matches.forEach((match, index) => {
+                const score1 = match.score1 !== null ? match.score1 : ''; const score2 = match.score2 !== null ? match.score2 : '';
+                matchesHTML += `<div class="bg-white dark:bg-gray-800 p-4 rounded-xl flex items-center justify-between shadow-sm border border-gray-200 dark:border-gray-700"><div class="text-right w-[40%]"><span class="block font-bold text-sm sm:text-base">${match.player1.player}</span><span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 uppercase mt-1 block">${match.player1.club}</span></div><div class="flex items-center gap-2 font-bold px-2"><input type="number" min="0" class="w-12 h-12 text-lg text-center bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg score-input" value="${score1}" data-match-index="${index}" data-player="1"><span class="text-gray-400">-</span><input type="number" min="0" class="w-12 h-12 text-lg text-center bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg score-input" value="${score2}" data-match-index="${index}" data-player="2"></div><div class="text-left w-[40%]"><span class="block font-bold text-sm sm:text-base">${match.player2.player}</span><span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 uppercase mt-1 block">${match.player2.club}</span></div></div>`;
+            });
+            matchesHTML += `</div>`;
+            container.innerHTML = standingsHTML + matchesHTML;
+            container.querySelectorAll('.score-input').forEach(input => input.addEventListener('change', updateScore));
+        }
+
+        function finishLeague() {
+            for (const match of tournament.data.matches) { if (match.score1 === null || match.score2 === null) { return showToast('Harap isi semua skor pertandingan.', 'error'); } }
+            const sortedPlayers = [...participantClubAssignments].sort((a,b) => { const stA = tournament.data.standings[a.id]; const stB = tournament.data.standings[b.id]; if (stB.pts !== stA.pts) return stB.pts - stA.pts; if (stB.gd !== stA.gd) return stB.gd - stA.gd; return stB.gf - stA.gf; });
+            
+            // Just display winner modal directly in league screen
+            displayWinner(sortedPlayers[0]);
+        }
+        
+        function calculateStandings(groupName = null) {
+            let matches, standings;
+            if (groupName) { const group = tournament.data.groups[groupName]; matches = group.matches; standings = group.standings; }
+            else { matches = tournament.data.matches; standings = tournament.data.standings; }
+            Object.values(standings).forEach(s => { s.p=0; s.w=0; s.d=0; s.l=0; s.gf=0; s.ga=0; s.gd=0; s.pts=0; });
+            matches.forEach(match => {
+                if(match.score1 === null || match.score2 === null) return;
+                const s1 = standings[match.player1.id]; const s2 = standings[match.player2.id];
+                s1.p++; s2.p++; s1.gf += match.score1; s2.gf += match.score2; s1.ga += match.score2; s2.ga += match.score1;
+                s1.gd = s1.gf - s1.ga; s2.gd = s2.gf - s2.ga;
+                if(match.score1 > match.score2) { s1.w++; s2.l++; s1.pts += 3; }
+                else if (match.score2 > match.score1) { s2.w++; s1.l++; s2.pts += 3; }
+                else { s1.d++; s2.d++; s1.pts++; s2.pts++; }
+            });
+        }
+
+        function displayWinner(winner) {
+            if (!tournament.winnerDeclared) {
+                const historyItem = { 
+                    tournamentName: document.getElementById('tournament-title').textContent, 
+                    winner: winner.player, 
+                    club: winner.club, 
+                    date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+                    mode: gameMode 
+                };
+                championHistory.push(historyItem);
+                tournament.winnerDeclared = true;
+                saveState();
+            }
+            
+            // Create full screen winner overlay
+            let winnerOverlay = document.getElementById('full-winner-overlay');
+            if(!winnerOverlay) {
+                winnerOverlay = document.createElement('div');
+                winnerOverlay.id = 'full-winner-overlay';
+                winnerOverlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-gray-900 bg-opacity-90 backdrop-blur-sm animation-fadeIn';
+                document.body.appendChild(winnerOverlay);
+            }
+            
+            winnerOverlay.innerHTML = `
+                <div class="bg-gradient-to-br from-yellow-400 to-yellow-600 text-gray-900 rounded-3xl p-8 sm:p-12 text-center max-w-lg w-full mx-4 shadow-2xl transform transition-all scale-100">
+                    <div class="text-6xl mb-4 animate-bounce">🏆</div>
+                    <p class="text-xl sm:text-2xl font-black uppercase tracking-widest text-yellow-900 opacity-80 mb-2">Juara Turnamen</p>
+                    <p class="text-4xl sm:text-5xl font-black my-4 text-white drop-shadow-md leading-tight">${winner.player}</p>
+                    <p class="text-xl font-bold bg-black bg-opacity-20 inline-block px-4 py-1 rounded-full text-yellow-100">${winner.club}</p>
+                    <div class="mt-10 pt-6 border-t border-yellow-700/30">
+                        <button onclick="resetApp()" class="w-full bg-gray-900 text-white font-bold py-4 px-6 rounded-xl hover:bg-gray-800 transition shadow-lg text-lg">Mulai Turnamen Baru</button>
+                        <button onclick="document.getElementById('full-winner-overlay').remove()" class="w-full mt-3 bg-transparent text-yellow-900 font-bold py-3 px-6 hover:underline transition">Tutup (Lihat Bagan)</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function resetApp() {
+            const savedState = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            const historyToKeep = savedState.championHistory || [];
+            const playerBankToKeep = savedState.playerBank || []; 
+            localStorage.removeItem(storageKey);
+            localStorage.removeItem(storageKey + '_screen');
+            const newState = { championHistory: historyToKeep, playerBank: playerBankToKeep };
+            localStorage.setItem(storageKey, JSON.stringify(newState));
+            window.location.reload();
+        }
+
+        function toggleHallOfFame() {
+            const modal = document.getElementById('hof-modal');
+            if (modal.classList.contains('show')) { modal.classList.remove('show'); } else { 
+                isEditModeHOF = false; 
+                renderChampionHistory(); 
+                modal.classList.add('show'); 
+            }
+        }
+
+        function clearHistory() {
+            if(confirm('Apakah Anda yakin ingin menghapus semua riwayat Hall of Fame pada tab ini? Tindakan ini tidak dapat dibatalkan.')) { 
+                championHistory = championHistory.filter(item => {
+                    const itemMode = item.mode || 'individual';
+                    return itemMode !== currentHOFTab;
+                });
+                saveState(); 
+                renderChampionHistory();
+                showToast('Hall of Fame berhasil direset!', 'error');
+            }
+        }
+
+        function toggleHOFEditMode() {
+            isEditModeHOF = !isEditModeHOF;
+            const btn = document.getElementById('edit-hof-btn');
+            const editSection = document.getElementById('edit-hof-section');
+            const detailList = document.getElementById('hof-detail-list');
+
+            if (isEditModeHOF) {
+                btn.innerHTML = "✅ Selesai Edit";
+                btn.classList.replace('bg-gray-100', 'bg-blue-100');
+                btn.classList.replace('dark:bg-gray-800', 'dark:bg-blue-900');
+                editSection.classList.remove('hidden');
+                detailList.classList.remove('hidden');
+                renderDetailedHistoryList();
+            } else {
+                btn.innerHTML = "✏️ Mode Edit";
+                btn.classList.replace('bg-blue-100', 'bg-gray-100');
+                btn.classList.replace('dark:bg-blue-900', 'dark:bg-gray-800');
+                editSection.classList.add('hidden');
+                detailList.classList.add('hidden');
+                renderChampionHistory(); 
+            }
+        }
+
+        function switchHOFTab(tab) {
+            currentHOFTab = tab;
+            const tabInd = document.getElementById('hof-tab-individual');
+            const tabTag = document.getElementById('hof-tab-tag_team');
+            
+            if (tab === 'individual') {
+                tabInd.className = "flex-1 py-3 text-sm font-bold text-cyan-600 border-b-2 border-cyan-600 dark:text-cyan-400 dark:border-cyan-400 transition-colors";
+                tabTag.className = "flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 transition-colors border-b-2 border-transparent";
+            } else {
+                tabTag.className = "flex-1 py-3 text-sm font-bold text-cyan-600 border-b-2 border-cyan-600 dark:text-cyan-400 dark:border-cyan-400 transition-colors";
+                tabInd.className = "flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 transition-colors border-b-2 border-transparent";
+            }
+            
+            renderChampionHistory();
+            if(isEditModeHOF) renderDetailedHistoryList(); 
+        }
+
+        function addManualHistory() {
+            const nameInput = document.getElementById('manual-hof-winner');
+            const clubInput = document.getElementById('manual-hof-club');
+            const name = nameInput.value.trim();
+            const club = clubInput.value.trim();
+
+            if (!name) { showToast('Nama juara harus diisi', 'error'); return; }
+
+            const historyItem = {
+                tournamentName: "Manual Entry",
+                winner: name,
+                club: club || "-",
+                date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+                mode: currentHOFTab 
+            };
+
+            championHistory.push(historyItem);
+            saveState();
+            nameInput.value = '';
+            clubInput.value = '';
+            renderDetailedHistoryList();
+            renderChampionHistory(); 
+            showToast('Data berhasil ditambahkan', 'success');
+        }
+
+        function deleteHistoryItem(index) {
+            if(confirm('Hapus item riwayat ini?')) {
+                championHistory.splice(index, 1);
+                saveState();
+                renderDetailedHistoryList();
+                renderChampionHistory();
+                showToast('Data berhasil dihapus', 'success');
+            }
+        }
+
+        function renderDetailedHistoryList() {
+            const list = document.getElementById('hof-raw-list');
+            list.innerHTML = '';
+            const filteredItems = championHistory.map((item, index) => ({...item, originalIndex: index})).filter(item => (item.mode || 'individual') === currentHOFTab);
+
+            if (filteredItems.length === 0) {
+                list.innerHTML = '<li class="text-gray-400 italic text-center py-4 border border-dashed rounded dark:border-gray-700">Tidak ada data untuk mode ini.</li>';
+                return;
+            }
+            
+            filteredItems.forEach((item) => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm";
+                li.innerHTML = `
+                    <div class="overflow-hidden pr-2">
+                        <span class="font-bold block truncate">${item.winner} <span class="text-[10px] sm:text-xs font-normal text-gray-500">(${item.club})</span></span>
+                        <span class="text-[10px] text-gray-400 block mt-1">${item.tournamentName} - ${item.date}</span>
+                    </div>
+                    <button onclick="deleteHistoryItem(${item.originalIndex})" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 font-bold p-2 rounded transition">Hapus</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function renderChampionHistory() {
+            const tbody = document.getElementById('champion-table-body');
+            const currentTabHistory = championHistory.filter(item => { return (item.mode || 'individual') === currentHOFTab; });
+            
+            let allKnownNames = new Set();
+            if (currentHOFTab === 'individual') {
+                 allKnownNames = new Set([...playerBank]);
+            } 
+            if (currentTabHistory.length > 0) { currentTabHistory.forEach(item => allKnownNames.add(item.winner)); }
+            
+            if (allKnownNames.size === 0) { 
+                tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada data.<br><span class="text-xs">Tambahkan pemain di Langkah 1.</span></td></tr>`; 
+                return; 
+            }
+            
+            const winCounts = {};
+            allKnownNames.forEach(name => { winCounts[name] = 0; });
+            currentTabHistory.forEach(item => { const name = item.winner; winCounts[name] = (winCounts[name] || 0) + 1; });
+            
+            const sortedChampions = Object.entries(winCounts).map(([name, count]) => ({ name, count })).sort((a, b) => { if (b.count !== a.count) return b.count - a.count; return a.name.localeCompare(b.name); });
+            
+            tbody.innerHTML = '';
+            sortedChampions.forEach(item => {
+                if (currentHOFTab === 'tag_team' && item.count === 0) return;
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors border-b border-gray-200 dark:border-gray-700 last:border-0";
+                let stars = '';
+                if (item.count > 0) { for(let i=0; i<item.count; i++) { stars += `<span class="text-yellow-500 text-lg mx-0.5 star-icon" style="animation-delay: ${i * 100}ms">⭐</span>`; } } else { stars = `<span class="text-gray-400 text-xs italic opacity-50">-</span>`; }
+                tr.innerHTML = `<td class="font-bold text-gray-800 dark:text-gray-200 p-4 w-1/3 break-words border-r border-gray-100 dark:border-gray-700">${item.name}</td><td class="text-left p-4 align-middle w-2/3">${stars}</td>`;
+                tbody.appendChild(tr);
+            });
+            
+            if (tbody.innerHTML === '') { tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada juara pada mode ini.</td></tr>`; }
+        }
+
+        function saveState() {
+            const state = { 
+                tournament, inputPlayers, players, participants, participantClubAssignments, clubs, availableClubs, currentSpinnerIndex, spinnerParticipants, championHistory, gameMode, playerBank,
+                tournamentName: document.getElementById('tournament-title').textContent 
+            };
+            localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+
+        function loadState() {
+            const savedStateJSON = localStorage.getItem(storageKey);
+            const activeScreenId = localStorage.getItem(storageKey + '_screen') || 'welcome-screen';
+
+            if (savedStateJSON) {
+                try {
+                    const state = JSON.parse(savedStateJSON);
+                    championHistory = state.championHistory || [];
+                    let legacyCustom = state.customPlayerBank || [];
+                    playerBank = state.playerBank || legacyCustom; 
+                } catch(e) { console.error(e); }
+            } else {
+                playerBank = []; 
+            }
+            renderChampionHistory(); 
+
+            if (!savedStateJSON) { showScreen('welcome-screen'); return; }
+
+            try {
+                const state = JSON.parse(savedStateJSON);
+                if (!state) { showScreen('welcome-screen'); return; }
+                
+                tournament = state.tournament || {}; 
+                inputPlayers = state.inputPlayers || [];
+                players = state.players || [];
+                participants = state.participants || [];
+                if (participants.length === 0 && state.players) { participants = state.players; }
+                
+                participantClubAssignments = state.participantClubAssignments || state.playerClubAssignments || [];
+                clubs = state.clubs || []; 
+                availableClubs = state.availableClubs || []; 
+                currentSpinnerIndex = state.currentSpinnerIndex || 0; 
+                spinnerParticipants = state.spinnerParticipants || state.spinnerPlayers || []; 
+                championHistory = state.championHistory || []; 
+                gameMode = state.gameMode || 'individual';
+                
+                const tournamentName = state.tournamentName || "TURNAMEN SEPAKBOLA";
+                document.getElementById('tournament-title').textContent = tournamentName;
+                document.getElementById('tournament-name-input').value = (tournamentName === "TURNAMEN SEPAKBOLA" ? "" : tournamentName);
+
+                if (activeScreenId === 'match-screen') { renderKnockoutMatches(); if(tournament.type === 'knockout_combined') renderTournamentBoard(); } 
+                else if (activeScreenId === 'group-stage-screen') { renderGroupStage(); } 
+                else if (activeScreenId === 'league-screen') { renderLeague(); } 
+                else if (activeScreenId === 'spinner-screen') { 
+                    participantClubAssignments.forEach(p => { 
+                        const resultElement = document.createElement('div'); 
+                        resultElement.className = 'spinner-result bg-white dark:bg-gray-800 p-3 rounded-xl shadow-sm flex flex-col sm:flex-row sm:justify-between items-center border border-gray-100 dark:border-gray-700 text-center sm:text-left'; 
+                        resultElement.innerHTML = `<span class="font-medium text-gray-800 dark:text-gray-200">${p.player}</span><span class="font-bold text-cyan-600 dark:text-cyan-400 mt-1 sm:mt-0">${p.club}</span>`; 
+                        document.getElementById('spin-results').appendChild(resultElement); 
+                    }); 
+                    if (currentSpinnerIndex >= spinnerParticipants.length && spinnerParticipants.length > 0) { 
+                        document.getElementById('spinner-info').innerHTML = '<p class="text-xl font-bold text-green-500">Semua peserta telah mendapatkan tim!</p>'; 
+                        document.getElementById('spin-button').classList.add('hidden'); 
+                        document.getElementById('spinner-next-button').classList.remove('hidden'); 
+                    } else if (spinnerParticipants.length > 0) { updateSpinnerInfo(); drawSpinnerWheel(); } 
+                } 
+                else if (activeScreenId === 'manual-club-assignment-screen') { setupManualClubAssignment(); } 
+                else if (activeScreenId === 'manual-group-assignment-screen') { setupManualGroupAssignment(); } 
+                else if (activeScreenId === 'tag-team-result-screen') { renderTagTeamResult(); }
+                else if (activeScreenId === 'player-screen') { 
+                    document.getElementById('player-count').value = inputPlayers.length || players.length; 
+                    playerCountInput.dispatchEvent(new Event('input')); 
+                    const nameInputs = document.querySelectorAll('.player-name-input'); 
+                    (inputPlayers.length ? inputPlayers : players).forEach((p, i) => { 
+                        const val = typeof p === 'string' ? p : p.player;
+                        if(nameInputs[i]) nameInputs[i].value = val; 
+                    }); 
+                    renderPlayerBank(); 
+                } 
+                else if (activeScreenId === 'club-screen') { document.getElementById('club-names').value = clubs.join('\n'); renderTeamBank(); } 
+                else if (activeScreenId === 'group-config-screen') { setupGroupConfig(); }
+
+                showScreen(activeScreenId);
+
+            } catch (e) { console.error("Gagal memuat status:", e); localStorage.removeItem(storageKey); localStorage.removeItem(storageKey + '_screen'); showScreen('welcome-screen'); }
+        }
+    </script>
+</body>
+</html>
+```eof
