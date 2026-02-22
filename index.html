@@ -7,7 +7,7 @@
     
     <!-- Dynamic Manifest Link for PWA -->
     <link rel="manifest" id="manifest-link">
-    <meta name="theme-color" content="#111827"> <!-- Dark mode default theme -->
+    <meta name="theme-color" content="#111827">
     <link rel="apple-touch-icon" id="apple-touch-icon">
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -18,64 +18,98 @@
             transition: background-color 0.3s, color 0.3s;
             margin: 0;
             padding: 0;
-            overscroll-behavior-y: none; /* Mencegah pull-to-refresh reload di HP */
+            overscroll-behavior-y: none;
         }
-        .screen { display: none; }
-        .screen.active { display: flex; flex-direction: column; flex-grow: 1; animation: fadeIn 0.3s ease-in-out; }
+        
+        /* PENGUNCI HALAMAN (Mencegah Overlap Screen) */
+        .screen { display: none !important; }
+        .screen.active { 
+            display: flex !important; 
+            flex-direction: column; 
+            flex-grow: 1; 
+            animation: fadeIn 0.3s ease-in-out; 
+        }
+        
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
-        /* Spinner Styles */
         .spinner-pointer { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 15px solid transparent; border-bottom: 15px solid transparent; border-left: 25px solid #ef4444; }
         
-        /* Symmetrical Bracket CSS */
-        .bracket-container { display: flex; justify-content: center; align-items: stretch; padding: 20px 10px; overflow-x: auto; min-height: 600px; -webkit-overflow-scrolling: touch; }
-        .bracket-column { display: flex; flex-direction: column; justify-content: space-around; width: 180px; flex-shrink: 0; margin: 0 10px; }
-        @media (min-width: 768px) {
-            .bracket-container { padding: 40px 20px; }
-            .bracket-column { width: 200px; margin: 0 15px; }
+        /* --- CLEAN FLOATING BRACKET CSS --- */
+        .bracket-container { 
+            display: flex; 
+            justify-content: center; 
+            align-items: stretch; 
+            padding: 20px 10px; 
+            overflow-x: auto; 
+            min-height: 600px; 
+            -webkit-overflow-scrolling: touch; 
+            gap: 1rem; 
         }
-        .bracket-center { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 220px; flex-shrink: 0; margin: 0 10px; position: relative; }
+        .bracket-column { 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-around; 
+            width: 180px; 
+            flex-shrink: 0; 
+            gap: 1.5rem; 
+        }
+        .bracket-center { 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            width: 220px; 
+            flex-shrink: 0; 
+            position: relative; 
+        }
         @media (min-width: 768px) {
-            .bracket-center { width: 260px; margin: 0 20px; }
+            .bracket-container { padding: 40px 20px; gap: 2rem; }
+            .bracket-column { width: 220px; gap: 2rem; }
+            .bracket-center { width: 260px; }
         }
 
-        .match-box { background: #1f2937; border: 1px solid #374151; border-radius: 8px; position: relative; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5); transition: all 0.2s; width: 100%; }
-        .match-box:hover { border-color: #0ea5e9; transform: translateY(-2px); }
-        .match-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid #374151; height: 44px; }
-        .match-row:last-child { border-bottom: none; }
-        .match-row.winner { background: rgba(16, 185, 129, 0.15); }
-        .match-row.winner .player-name { color: #34d399; font-weight: bold; }
-        .player-info { display: flex; flex-direction: column; overflow: hidden; width: 70%; }
-        .player-name { font-size: 0.85rem; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .player-club { font-size: 0.65rem; color: #9ca3af; text-transform: uppercase; }
+        /* Match Box - Pure Floating Design Tanpa Garis */
+        .match-wrapper { 
+            position: relative; 
+            display: flex; 
+            align-items: center; 
+            flex: 1; 
+            justify-content: center; 
+            width: 100%;
+        }
         
-        .score-display { font-weight: bold; font-size: 1rem; color: white; background: #111827; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid #4b5563; text-align: center; }
-        input.score-display:focus { border-color: #0ea5e9; outline: none; }
-        /* Mencegah text size zoom di iOS pada input type number */
+        .match-box { 
+            background: linear-gradient(145deg, #1f2937, #111827); 
+            border: 1px solid #374151; 
+            border-radius: 12px; 
+            position: relative; 
+            z-index: 10; 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2); 
+            transition: all 0.2s; 
+            width: 100%; 
+            overflow: hidden;
+        }
+        .match-box:hover { border-color: #0ea5e9; transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }
+        .match-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #374151; height: 48px; }
+        .match-row:last-child { border-bottom: none; }
+        .match-row.winner { background: rgba(16, 185, 129, 0.15); border-left: 4px solid #34d399; padding-left: 8px; }
+        .match-row.winner .player-name { color: #34d399; font-weight: bold; }
+        
+        .player-info { display: flex; flex-direction: column; overflow: hidden; width: 70%; }
+        .player-name { font-size: 0.85rem; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+        .player-club { font-size: 0.65rem; color: #9ca3af; text-transform: uppercase; margin-top: 2px; }
+        
+        .score-display { font-weight: bold; font-size: 1rem; color: white; background: #030712; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #4b5563; text-align: center; }
+        input.score-display:focus { border-color: #0ea5e9; outline: none; background: #1f2937; }
         input[type="number"], input[type="text"] { font-size: 16px; }
 
-        /* Connectors */
-        .match-wrapper { position: relative; display: flex; align-items: center; flex: 1; padding: 10px 0; }
-        .bracket-left .match-box::after { content: ''; position: absolute; top: 50%; right: -20px; width: 20px; height: 2px; background: #4b5563; }
-        .bracket-left .match-wrapper:nth-child(odd)::before { content: ''; position: absolute; right: -20px; top: 50%; height: 50%; width: 2px; background: #4b5563; bottom: 0; }
-        .bracket-left .match-wrapper:nth-child(even)::before { content: ''; position: absolute; right: -20px; top: 0; height: 50%; width: 2px; background: #4b5563; }
-        .bracket-left .match-wrapper:nth-child(even)::after { content: ''; position: absolute; right: -40px; top: 0; width: 20px; height: 2px; background: #4b5563; }
+        .round-header { text-align: center; color: #9ca3af; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; font-weight: 800; background: rgba(31, 41, 55, 0.5); padding: 4px 10px; border-radius: 20px; display: inline-block; }
+        .column-header-container { text-align: center; width: 100%; margin-bottom: auto; }
         
-        .bracket-right .match-box::after { content: ''; position: absolute; top: 50%; left: -20px; width: 20px; height: 2px; background: #4b5563; }
-        .bracket-right .match-wrapper { justify-content: flex-end; }
-        .bracket-right .match-wrapper:nth-child(odd)::before { content: ''; position: absolute; left: -20px; top: 50%; height: 50%; width: 2px; background: #4b5563; }
-        .bracket-right .match-wrapper:nth-child(even)::before { content: ''; position: absolute; left: -20px; top: 0; height: 50%; width: 2px; background: #4b5563; }
-        .bracket-right .match-wrapper:nth-child(even)::after { content: ''; position: absolute; left: -40px; top: 0; width: 20px; height: 2px; background: #4b5563; }
-        
-        .bracket-left .column-last .match-box::after, .bracket-left .column-last .match-wrapper::before, .bracket-left .column-last .match-wrapper::after, .bracket-right .column-last .match-box::after, .bracket-right .column-last .match-wrapper::before, .bracket-right .column-last .match-wrapper::after { display: none; }
-        .final-connector-left { position: absolute; top: 50%; left: -30px; width: 30px; height: 2px; background: #f59e0b; }
-        .final-connector-right { position: absolute; top: 50%; right: -30px; width: 30px; height: 2px; background: #f59e0b; }
-        
-        .round-header { text-align: center; color: #9ca3af; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; font-weight: bold; }
-        .trophy-glow { font-size: 4rem; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.6)); animation: floatTrophy 3s ease-in-out infinite; }
-        @keyframes floatTrophy { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .trophy-glow { font-size: 4rem; filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.8)); animation: floatTrophy 3s ease-in-out infinite; margin-bottom: 10px; }
+        @keyframes floatTrophy { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.05); } }
 
-        /* Modal Styles - Mobile Optimized */
+        /* Modal Styles */
         .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
         .modal.show { display: flex; animation: fadeIn 0.2s; }
         .modal-content { background-color: #fff; margin: auto; padding: 20px; width: 100%; height: 100%; position: relative; display: flex; flex-direction: column; }
@@ -93,65 +127,65 @@
         }
         
         .club-bank-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .trophy { font-size: 3rem; line-height: 1; }
         
-        /* Star Animation */
-        .star-icon { display: inline-block; animation: popStar 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; transform: scale(0); }
+        .star-icon { display: inline-block; animation: popStar 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; transform: scale(0); filter: drop-shadow(0 0 5px rgba(234, 179, 8, 0.5)); }
         @keyframes popStar { to { opacity: 1; transform: scale(1); } }
 
-        /* Toast Notification */
-        .toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 15px; opacity: 0; transition: opacity 0.3s, bottom 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 15px; opacity: 0; transition: opacity 0.3s, bottom 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); font-weight: bold; }
         .toast.show { visibility: visible; opacity: 1; bottom: 50px; }
         .toast.success { background-color: #10b981; } 
         .toast.error { background-color: #ef4444; } 
         .toast.info { background-color: #3b82f6; } 
 
-        /* Player Bank Chip */
         .player-chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; transition: all 0.2s; border: 1px solid; cursor: pointer; user-select: none; }
         .player-chip .delete-x { margin-left: 8px; opacity: 0.6; font-size: 1.2em; line-height: 1; }
         .player-chip .delete-x:hover { opacity: 1; color: #ef4444; }
 
-        /* General Layout */
         .app-container { min-height: 100vh; display: flex; flex-direction: column; }
         .main-content { flex-grow: 1; display: flex; flex-direction: column; }
     </style>
 </head>
 <body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-white min-h-screen">
 
-    <!-- Toast Notification Container -->
     <div id="toast" class="toast">Notifikasi</div>
 
-    <!-- FULL DISPLAY APP CONTAINER -->
     <div class="w-full app-container bg-white dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
         <header class="flex justify-between items-center mb-6 relative">
             <div class="flex-1"></div> 
             <div class="text-center flex-grow-0">
-                <h1 id="tournament-title" class="text-2xl sm:text-3xl font-bold text-cyan-600 dark:text-cyan-400">TURNAMEN SEPAKBOLA</h1>
+                <h1 id="tournament-title" class="text-2xl sm:text-3xl font-bold text-cyan-600 dark:text-cyan-400 tracking-tight">TURNAMEN SEPAKBOLA</h1>
                 <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">Atur turnamen sepak bolamu dengan mudah!</p>
             </div>
             
             <div class="flex-1 flex justify-end gap-2">
                 <!-- Install PWA Button -->
-                <button id="install-btn" class="hidden p-2 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 focus:outline-none focus:ring-2 focus:ring-green-500 transition" title="Install Aplikasi ke HP/Desktop">
+                <button id="install-btn" class="hidden p-2 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 focus:outline-none focus:ring-2 focus:ring-green-500 transition" title="Install Aplikasi">
                     <span class="text-xl">📱</span>
                 </button>
-
                 <button onclick="toggleHallOfFame()" class="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-200 dark:hover:bg-yellow-900/50 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition" title="Lihat Hall of Fame">🏆</button>
                 <button id="theme-toggle" class="p-2 rounded-lg bg-gray-200 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 border dark:border-gray-700"><span id="theme-icon">🌙</span></button>
             </div>
         </header>
 
         <main class="main-content max-w-7xl mx-auto w-full">
-            <!-- Step 0: Tournament Name -->
+            
+            <!-- Step 0: Welcome Screen -->
             <div id="welcome-screen" class="screen active">
                 <h2 class="text-xl sm:text-2xl font-semibold mb-6 text-center mt-4">Selamat Datang!</h2>
                 <div class="mb-4 max-w-xl mx-auto w-full">
                     <label for="tournament-name-input" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Nama Turnamen:</label>
                     <input type="text" id="tournament-name-input" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-xl p-3 sm:p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-inner" placeholder="Contoh: Piala RT 05">
                 </div>
-                <div class="max-w-xl mx-auto w-full mt-6">
+                
+                <!-- History Resume Indicator -->
+                <div id="resume-indicator" class="hidden max-w-xl mx-auto w-full mt-2 mb-4 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 text-center">
+                    <p class="text-sm text-blue-800 dark:text-blue-300 font-medium mb-2">Sesi turnamen sebelumnya otomatis tersimpan.</p>
+                    <button onclick="resumeTournament()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition-colors shadow-sm">Lanjutkan Turnamen</button>
+                </div>
+
+                <div class="max-w-xl mx-auto w-full mt-4">
                     <button onclick="startTournament()" class="w-full bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md text-lg">
-                        Mulai &rarr;
+                        Mulai Turnamen Baru &rarr;
                     </button>
                 </div>
                 <div class="mt-8 text-center">
@@ -161,28 +195,27 @@
                 </div>
             </div>
 
-            <!-- Step 1: Player Input -->
+            <!-- Step 1: Player Input Screen -->
             <div id="player-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-4 text-center">Langkah 1: Masukkan Data Pemain</h2>
                 <div class="mb-6 max-w-2xl mx-auto w-full">
                     <label for="player-count" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Jumlah Pemain (Slot Input):</label>
                     <input type="number" id="player-count" min="2" max="32" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-3 focus:ring-cyan-500 focus:border-cyan-500" placeholder="Contoh: 8">
                 </div>
-                <div class="mb-6 max-w-2xl mx-auto w-full bg-gray-50 dark:bg-gray-800/50 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-700">
-                    <div class="flex justify-between items-center mb-4">
+                <div class="mb-6 max-w-2xl mx-auto w-full bg-gray-50 dark:bg-gray-800/50 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                    <div class="flex justify-between items-center mb-4 border-b dark:border-gray-700 pb-2">
                         <h3 class="text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Bank Pemain Tersimpan</h3>
-                        <button onclick="resetPlayerBank()" class="text-xs text-red-500 hover:text-red-400 underline font-medium" title="Hapus semua daftar di bank pemain">Kosongkan Bank</button>
+                        <button onclick="resetPlayerBank()" class="text-xs text-red-500 hover:text-red-400 font-medium bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded" title="Hapus semua daftar di bank pemain">Kosongkan Bank</button>
                     </div>
                     <div id="player-bank-container" class="flex flex-wrap gap-2 mb-4"></div>
-                    <p id="empty-bank-msg" class="text-xs text-gray-400 mb-4 hidden italic text-center">Bank pemain kosong. Tambahkan nama baru di bawah.</p>
+                    <p id="empty-bank-msg" class="text-xs text-gray-400 mb-4 hidden italic text-center">Bank pemain kosong. Ketik nama di bawah, nama akan tersimpan otomatis saat Anda klik Lanjut.</p>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="new-player-bank-input" placeholder="Ketik nama pemain baru..." class="p-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white flex-grow focus:ring-1 focus:ring-cyan-500 outline-none">
-                        <button onclick="addManualPlayerToBank()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-bold transition flex items-center justify-center gap-1"><span class="text-xl leading-none">+</span> Tambah</button>
+                        <input type="text" id="new-player-bank-input" placeholder="Atau simpan manual di sini..." class="p-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white flex-grow focus:ring-1 focus:ring-cyan-500 outline-none">
+                        <button onclick="addManualPlayerToBank()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-bold transition flex items-center justify-center gap-1 shadow-sm"><span class="text-xl leading-none">+</span> Simpan ke Bank</button>
                     </div>
                 </div>
                 <div id="player-names-container" class="space-y-3 mb-8 max-w-2xl mx-auto w-full overflow-y-auto max-h-[40vh] pr-2"></div>
                 
-                <!-- Fixed Bottom Navigation for Mobile Convenience -->
                 <div class="flex gap-4 max-w-2xl mx-auto w-full mt-auto pt-4 pb-2">
                     <button onclick="showScreen('welcome-screen')" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-white font-bold py-3 sm:py-4 px-4 rounded-xl transition-colors duration-300 border dark:border-gray-700">&larr; Kembali</button>
                     <button onclick="submitPlayers()" class="w-2/3 bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-3 sm:py-4 px-4 rounded-xl transition-colors duration-300 shadow-md">Lanjut &rarr;</button>
@@ -193,12 +226,12 @@
             <div id="mode-selection-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-6 text-center mt-4">Langkah 1.5: Pilih Mode Permainan</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto w-full">
-                    <button onclick="selectGameMode('individual')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
+                    <button onclick="selectGameMode('individual')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-700 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
                         <div class="text-5xl mb-4 group-hover:scale-110 transition-transform">👤</div>
                         <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">Individu</h3>
                         <p class="text-sm text-gray-500 dark:text-gray-400">Setiap pemain mengendalikan satu tim.</p>
                     </button>
-                    <button onclick="selectGameMode('tag_team')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-gray-800 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
+                    <button onclick="selectGameMode('tag_team')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-gray-700 p-8 rounded-2xl text-center transition-all duration-300 group shadow-sm hover:shadow-md flex flex-col items-center justify-center h-48 sm:h-64">
                         <div class="text-5xl mb-4 group-hover:scale-110 transition-transform">👥</div>
                         <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">Tag Team (2 vs 2)</h3>
                         <p class="text-sm text-gray-500 dark:text-gray-400">Dua pemain bekerja sama dalam satu tim.</p>
@@ -226,7 +259,7 @@
                 </div>
             </div>
 
-            <!-- Step 2: Club Input -->
+            <!-- Step 2: Club Input Screen -->
             <div id="club-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-2 text-center mt-2">Langkah 2: Pilih Tim</h2>
                 <p id="club-selection-subtitle" class="text-center text-sm text-gray-500 dark:text-gray-400 mb-6"></p>
@@ -244,7 +277,7 @@
                     <div id="club-bank-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mb-6 max-h-48 overflow-y-auto p-3 bg-gray-50 dark:bg-gray-800/50 border dark:border-gray-700 rounded-xl"></div>
                     
                     <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Daftar Tim Terpilih (Bisa edit manual):</label>
-                    <textarea id="club-names" rows="6" class="w-full flex-grow bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-xl p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-inner" placeholder="Pilih tim dari atas atau ketik manual di sini..."></textarea>
+                    <textarea id="club-names" rows="6" class="w-full flex-grow bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-xl p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-inner" placeholder="Pilih tim dari atas atau ketik manual di sini..."></textarea>
                     
                     <div class="flex gap-4 mt-6 pb-2">
                         <button onclick="backFromClubScreen()" class="w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
@@ -253,17 +286,17 @@
                 </div>
             </div>
 
-            <!-- Step 3: Assignment Choice -->
+            <!-- Step 3: Assignment Choice Screen -->
             <div id="assignment-choice-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-4 text-center mt-6">Langkah 3: Tetapkan Tim</h2>
                 <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Bagaimana Anda ingin menetapkan tim ke peserta?</p>
                 <div class="flex flex-col md:flex-row gap-4 max-w-2xl mx-auto w-full">
-                    <button onclick="setupSpinner(); showScreen('spinner-screen');" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 p-8 rounded-2xl text-xl font-bold text-white transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-                        <div class="text-4xl mb-2">🎰</div>
+                    <button onclick="setupSpinner(); showScreen('spinner-screen');" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 p-8 rounded-2xl text-xl font-bold text-white transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex flex-col items-center justify-center border border-transparent">
+                        <div class="text-5xl mb-3 drop-shadow-md">🎰</div>
                         Spin Acak Otomatis
                     </button>
-                    <button onclick="setupManualClubAssignment()" class="w-full bg-gray-100 border-2 border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 p-8 rounded-2xl text-xl font-bold transition-all duration-300 shadow-sm flex flex-col items-center justify-center">
-                        <div class="text-4xl mb-2">✍️</div>
+                    <button onclick="setupManualClubAssignment()" class="w-full bg-white border border-gray-300 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 p-8 rounded-2xl text-xl font-bold transition-all duration-300 shadow-sm flex flex-col items-center justify-center text-gray-800 dark:text-white hover:border-cyan-500">
+                        <div class="text-5xl mb-3 opacity-80">✍️</div>
                         Pilih Manual Sendiri
                     </button>
                 </div>
@@ -282,31 +315,33 @@
                 </div>
             </div>
 
-            <!-- Step 3: Club Spinner -->
-            <div id="spinner-screen" class="screen flex flex-col h-full items-center justify-center">
-                <h2 class="text-xl font-semibold mb-2 text-center">Langkah 3: Spin Tim</h2>
-                <div id="spinner-info" class="text-center h-16 flex flex-col items-center justify-center mb-4">
-                    <p class="text-lg">Giliran: <span id="current-player-spinner" class="font-bold text-cyan-600 dark:text-cyan-400 text-xl"></span></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sisa tim: <span id="remaining-clubs-count" class="font-bold"></span></p>
-                </div>
-                
-                <div class="my-6 relative flex items-center justify-center w-max mx-auto transform scale-90 sm:scale-100 transition-transform">
-                    <canvas id="spinner-canvas" width="320" height="320" class="filter drop-shadow-xl rounded-full"></canvas>
-                    <div class="spinner-pointer border-left-[30px] border-top-[20px] border-bottom-[20px]"></div>
-                </div>
-                
-                <div class="w-full max-w-sm mx-auto mt-4 px-4">
-                    <button id="spin-button" onclick="spinClub()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black text-xl py-4 px-4 rounded-2xl shadow-lg transform active:scale-95 transition-all">MULAI SPIN!</button>
-                    <button id="spinner-next-button" onclick="showScreen('format-screen')" class="hidden w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all animate-bounce mt-4">Lanjut ke Format Turnamen &rarr;</button>
-                </div>
+            <!-- Step 3: Club Spinner Screen -->
+            <div id="spinner-screen" class="screen">
+                <div class="flex flex-col h-full items-center justify-center w-full">
+                    <h2 class="text-xl font-semibold mb-2 text-center">Langkah 3: Spin Tim</h2>
+                    <div id="spinner-info" class="text-center h-16 flex flex-col items-center justify-center mb-4 w-full">
+                        <p class="text-lg">Giliran: <span id="current-player-spinner" class="font-bold text-cyan-600 dark:text-cyan-400 text-xl"></span></p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sisa tim: <span id="remaining-clubs-count" class="font-bold"></span></p>
+                    </div>
+                    
+                    <div class="my-6 relative flex items-center justify-center w-max mx-auto transform scale-90 sm:scale-100 transition-transform">
+                        <canvas id="spinner-canvas" width="320" height="320" class="filter drop-shadow-xl rounded-full"></canvas>
+                        <div class="spinner-pointer border-left-[30px] border-top-[20px] border-bottom-[20px]"></div>
+                    </div>
+                    
+                    <div class="w-full max-w-sm mx-auto mt-4 px-4">
+                        <button id="spin-button" onclick="spinClub()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black text-xl py-4 px-4 rounded-2xl shadow-lg transform active:scale-95 transition-all">MULAI SPIN!</button>
+                        <button id="spinner-next-button" onclick="showScreen('format-screen')" class="hidden w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all animate-bounce mt-4">Lanjut ke Format Turnamen &rarr;</button>
+                    </div>
 
-                <div id="spin-results-container" class="mt-8 w-full max-w-md mx-auto px-4 flex-grow overflow-hidden flex flex-col">
-                    <h3 class="font-bold text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3 text-center">Hasil Pemilihan Tim:</h3>
-                    <div id="spin-results" class="space-y-2 overflow-y-auto max-h-40 pr-2"></div>
-                </div>
-                 
-                <div class="w-full max-w-sm mx-auto mt-6 pb-4 px-4">
-                    <button onclick="showTeamSelectionScreen()" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2">&larr; Kembali, Pilih Ulang Tim</button>
+                    <div id="spin-results-container" class="mt-8 w-full max-w-md mx-auto px-4 flex-grow overflow-hidden flex flex-col">
+                        <h3 class="font-bold text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3 text-center">Hasil Pemilihan Tim:</h3>
+                        <div id="spin-results" class="space-y-2 overflow-y-auto max-h-40 pr-2 pb-4"></div>
+                    </div>
+                     
+                    <div class="w-full max-w-sm mx-auto mt-2 pb-4 px-4">
+                        <button onclick="showTeamSelectionScreen()" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2 text-center block">&larr; Kembali, Pilih Ulang Tim</button>
+                    </div>
                 </div>
             </div>
             
@@ -314,25 +349,25 @@
             <div id="format-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-6 text-center mt-4">Langkah 4: Pilih Sistem Pertandingan</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto w-full">
-                    <button onclick="selectFormat('knockout')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                    <button onclick="selectFormat('knockout')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
                         <span class="text-4xl mb-3">⚔️</span>
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white">Sistem Gugur</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Format bracket standar.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Format bagan eliminasi standar.</p>
                     </button>
-                    <button onclick="selectFormat('home_away')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                    <button onclick="selectFormat('home_away')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
                         <span class="text-4xl mb-3">🔄</span>
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white">Home & Away</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Sistem gugur 2 leg.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Sistem gugur 2 leg (Agregat).</p>
                     </button>
-                    <button onclick="selectFormat('group')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                    <button onclick="selectFormat('group')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
                         <span class="text-4xl mb-3">📊</span>
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white">Fase Grup + Gugur</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Penyisihan grup lalu semifinal/final.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Penyisihan grup berlanjut ke semifinal/final.</p>
                     </button>
-                    <button onclick="selectFormat('league')" class="bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
+                    <button onclick="selectFormat('league')" class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 hover:border-cyan-500 dark:hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-gray-800 p-6 rounded-xl text-center transition-all duration-200 flex flex-col items-center shadow-sm hover:shadow-md">
                         <span class="text-4xl mb-3">📈</span>
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white">Liga Penuh</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Semua saling bertemu (Klasemen).</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Sistem klasemen, semua saling bertemu.</p>
                     </button>
                 </div>
                 <div class="max-w-3xl mx-auto w-full mt-8 pb-4">
@@ -340,23 +375,23 @@
                 </div>
             </div>
 
-            <!-- Group Config -->
+            <!-- Group Config Screen -->
             <div id="group-config-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-6 text-center mt-4">Konfigurasi Grup</h2>
                 <div class="mb-8 max-w-xl mx-auto w-full">
                     <label for="num-groups-select" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Pilih Jumlah Grup:</label>
-                    <select id="num-groups-select" class="w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-sm"></select>
+                    <select id="num-groups-select" class="w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-700 rounded-lg p-4 focus:ring-cyan-500 focus:border-cyan-500 shadow-sm"></select>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-4 max-w-xl mx-auto w-full">
                     <button onclick="generateGroupStage(true)" class="w-full bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md flex justify-center items-center gap-2"><span class="text-xl">🎲</span> Acak Otomatis</button>
-                    <button onclick="setupManualGroupAssignment()" class="w-full bg-gray-100 border border-gray-300 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 flex justify-center items-center gap-2"><span class="text-xl">✍️</span> Atur Manual</button>
+                    <button onclick="setupManualGroupAssignment()" class="w-full bg-white border border-gray-300 dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 flex justify-center items-center gap-2 shadow-sm"><span class="text-xl">✍️</span> Atur Manual</button>
                 </div>
                 <div class="max-w-xl mx-auto w-full mt-6 pb-4">
                     <button onclick="showScreen('format-screen')" class="w-full bg-transparent text-gray-500 dark:text-gray-400 hover:underline font-medium py-2 px-4 rounded-xl transition-colors duration-300">&larr; Kembali</button>
                 </div>
             </div>
 
-            <!-- Manual Group Assignment -->
+            <!-- Manual Group Assignment Screen -->
             <div id="manual-group-assignment-screen" class="screen">
                 <h2 class="text-xl font-semibold mb-6 text-center mt-2">Atur Grup Manual</h2>
                 <div id="manual-assignment-container" class="space-y-3 max-w-2xl mx-auto w-full overflow-y-auto max-h-[60vh] pr-2"></div>
@@ -367,54 +402,55 @@
             </div>
 
             <!-- Symmetrical Knockout Bracket Screen -->
-            <div id="match-screen" class="screen flex flex-col h-full">
-                <h2 id="match-title" class="text-xl sm:text-2xl font-bold mb-2 text-center mt-2">Bagan Pertandingan</h2>
-                <div class="text-center text-xs text-cyan-500 mb-4 animate-pulse md:hidden flex items-center justify-center gap-1">
-                    <span class="text-lg">👈</span> Geser untuk melihat bagan penuh <span class="text-lg">👉</span>
-                </div>
-                
-                <div class="flex-grow w-full border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800/30 overflow-hidden relative shadow-inner">
-                    <div id="match-container" class="w-full h-full overflow-auto"></div>
-                </div>
-                
-                <div id="winner-container" class="hidden text-center my-6 max-w-md mx-auto w-full"></div>
-                <div id="tournament-board-container" class="hidden mt-8 max-w-4xl mx-auto w-full">
-                    <div id="tournament-board-content"></div>
-                </div>
-                
-                <div id="match-controls" class="flex flex-col sm:flex-row justify-center gap-4 mt-6 pb-4 max-w-2xl mx-auto w-full">
-                    <button onclick="showScreen('format-screen')" class="w-full sm:w-auto bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-3 px-6 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
-                    <button onclick="resetApp()" id="reset-button-match" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Mulai Turnamen Baru</button>
+            <div id="match-screen" class="screen">
+                <div class="flex flex-col h-full flex-grow w-full">
+                    <h2 id="match-title" class="text-xl sm:text-2xl font-bold mb-2 text-center mt-2">Bagan Pertandingan</h2>
+                    <div class="text-center text-xs text-cyan-500 mb-4 animate-pulse lg:hidden flex items-center justify-center gap-1 bg-cyan-500/10 py-1 rounded-full w-max mx-auto px-4">
+                        <span class="text-lg">👈</span> Geser layar untuk melihat bagan penuh <span class="text-lg">👉</span>
+                    </div>
+                    
+                    <div class="flex-grow w-full rounded-2xl overflow-hidden relative border border-gray-200 dark:border-gray-700 shadow-inner bg-gray-50 dark:bg-gray-900/50">
+                        <div id="match-container" class="w-full h-full overflow-auto"></div>
+                    </div>
+                    
+                    <div id="winner-container" class="hidden text-center my-6 max-w-md mx-auto w-full"></div>
+                    <div id="tournament-board-container" class="hidden mt-8 max-w-4xl mx-auto w-full">
+                        <div id="tournament-board-content"></div>
+                    </div>
+                    
+                    <div id="match-controls" class="flex flex-col sm:flex-row justify-center gap-4 mt-6 pb-4 max-w-2xl mx-auto w-full">
+                        <button onclick="confirmResetApp()" id="reset-button-match" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold py-3 sm:py-4 px-8 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2 flex-grow text-lg">Mulai Turnamen Baru</button>
+                    </div>
                 </div>
             </div>
 
             <!-- Group Stage Screen -->
             <div id="group-stage-screen" class="screen">
-                 <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Fase Grup</h2>
-                 <div id="group-stage-container" class="space-y-8 max-w-4xl mx-auto w-full"></div>
-                 <div class="flex flex-col sm:flex-row gap-4 mt-8 pb-4 max-w-2xl mx-auto w-full">
-                     <button onclick="showScreen('format-screen')" class="w-full sm:w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
-                    <button onclick="finishGroupStage()" class="w-full sm:w-2/3 bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Selesaikan Fase Grup & Lanjut Bagan &rarr;</button>
-                 </div>
-                 <button onclick="resetApp()" id="reset-button-group" class="hidden w-full max-w-xs mx-auto mt-4 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors duration-300">Mulai Turnamen Baru</button>
+                <div class="flex flex-col h-full flex-grow w-full">
+                     <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Fase Grup</h2>
+                     <div id="group-stage-container" class="space-y-8 max-w-4xl mx-auto w-full flex-grow overflow-auto pb-4"></div>
+                     <div class="flex flex-col sm:flex-row gap-4 mt-4 pt-4 border-t dark:border-gray-700 max-w-4xl mx-auto w-full">
+                        <button onclick="finishGroupStage()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md text-lg">Selesaikan Grup & Lanjut ke Bagan &rarr;</button>
+                     </div>
+                </div>
             </div>
 
             <!-- League Screen -->
-            <div id="league-screen" class="screen flex flex-col h-full">
-                <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Liga Penuh</h2>
-                <div id="league-container" class="space-y-8 max-w-4xl mx-auto w-full flex-grow"></div>
-                <div class="flex flex-col sm:flex-row gap-4 mt-8 pb-4 max-w-2xl mx-auto w-full">
-                    <button onclick="showScreen('format-screen')" class="w-full sm:w-1/3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 text-gray-800 dark:text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 order-2 sm:order-1">&larr; Kembali</button>
-                    <button onclick="finishLeague()" class="w-full sm:w-2/3 bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md order-1 sm:order-2">Lihat Hasil Akhir (Juara) 🏆</button>
+            <div id="league-screen" class="screen">
+                <div class="flex flex-col h-full flex-grow w-full">
+                    <h2 class="text-xl sm:text-2xl font-bold mb-6 text-center mt-2">Liga Penuh</h2>
+                    <div id="league-container" class="space-y-8 max-w-4xl mx-auto w-full flex-grow overflow-auto pb-4"></div>
+                    <div class="flex flex-col sm:flex-row gap-4 mt-4 pt-4 border-t dark:border-gray-700 max-w-4xl mx-auto w-full">
+                        <button onclick="finishLeague()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-4 rounded-xl transition-colors duration-300 shadow-md text-lg">Selesai & Lihat Juara Liga 🏆</button>
+                    </div>
                 </div>
-                <button onclick="resetApp()" id="reset-button-league" class="hidden w-full max-w-xs mx-auto mt-4 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition-colors duration-300">Mulai Turnamen Baru</button>
             </div>
         </main>
     </div>
 
     <!-- HALL OF FAME MODAL -->
     <div id="hof-modal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content overflow-y-auto">
             <div class="flex justify-between items-center mb-4 sticky top-0 bg-white dark:bg-gray-900 z-10 py-3 border-b dark:border-gray-700">
                 <h3 class="text-xl sm:text-2xl font-bold text-center text-yellow-600 dark:text-yellow-400 flex items-center gap-2"><span class="text-3xl">🏆</span> Hall of Fame</h3>
                 <button onclick="toggleHallOfFame()" class="text-gray-400 hover:text-gray-700 dark:hover:text-white text-3xl font-bold w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition">&times;</button>
@@ -468,7 +504,7 @@
         const manifestData = {
             name: "Turnamen Sepakbola",
             short_name: "Turnamen",
-            description: "Aplikasi pengatur turnamen sepak bola dengan sistem gugur, liga, dan grup.",
+            description: "Aplikasi pengatur turnamen sepak bola dengan penyimpanan lokal.",
             start_url: location.href,
             display: "standalone",
             background_color: "#1f2937",
@@ -501,6 +537,15 @@
 
 
         // --- APPLICATION LOGIC ---
+        let spinAngleStart = 0;
+        let spinTime = 0;
+        let spinTimeTotal = 0;
+        let startAngle = 0;
+        const storageKey = 'sepakbolaTournamentApp'; 
+        
+        const clubDataBank = ['Manchester City', 'Liverpool', 'Arsenal', 'Manchester United', 'Chelsea', 'Real Madrid', 'Barcelona', 'Atlético Madrid', 'Athletic Club', 'Inter Milan', 'AC Milan', 'Juventus', 'Napoli', 'Bayer Leverkusen', 'Bayern Munich', 'Borussia Dortmund', 'RB Leipzig', 'Paris Saint-Germain (PSG)', 'AS Monaco', 'Lille'];
+        const countryDataBank = ['Spanyol', 'Prancis', 'Argentina', 'Inggris', 'Portugal', 'Brasil', 'Belanda', 'Belgia', 'Kroasia', 'Italia', 'Jerman', 'Colombia', 'Mexico', 'Uruguay', 'Japan', 'Korea Republic'];
+
         let tournament = {};
         let inputPlayers = []; 
         let players = []; 
@@ -515,15 +560,7 @@
         let isEditModeHOF = false;
         let gameMode = 'individual'; 
         let currentHOFTab = 'individual'; 
-
-        let spinAngleStart = 0;
-        let spinTime = 0;
-        let spinTimeTotal = 0;
-        let startAngle = 0;
-        const storageKey = 'sepakbolaTournamentApp'; 
-        
-        const clubDataBank = ['Manchester City', 'Liverpool', 'Arsenal', 'Manchester United', 'Chelsea', 'Real Madrid', 'Barcelona', 'Atlético Madrid', 'Athletic Club', 'Inter Milan', 'AC Milan', 'Juventus', 'Napoli', 'Bayer Leverkusen', 'Bayern Munich', 'Borussia Dortmund', 'RB Leipzig', 'Paris Saint-Germain (PSG)', 'AS Monaco', 'Lille'];
-        const countryDataBank = ['Spanyol', 'Prancis', 'Argentina', 'Inggris', 'Portugal', 'Brasil', 'Belanda', 'Belgia', 'Kroasia', 'Italia', 'Jerman', 'Colombia', 'Mexico', 'Uruguay', 'Japan', 'Korea Republic'];
+        let hasActiveTournament = false;
 
         const screens = document.querySelectorAll('.screen');
         const playerCountInput = document.getElementById('player-count');
@@ -665,7 +702,7 @@
                     updatePlayerInputs(); 
                     const newInputs = document.querySelectorAll('.player-name-input');
                     newInputs[newInputs.length - 1].value = name;
-                } else { alert('Semua slot terisi atau mencapai batas maksimal!'); }
+                } else { showToast('Semua slot terisi atau batas maksimal!', 'error'); }
             }
             renderPlayerBank();
         }
@@ -675,37 +712,74 @@
             const name = input.value.trim();
             if (!name) return;
             
-            if (playerBank.some(p => p.toLowerCase() === name.toLowerCase())) { alert('Nama ini sudah ada di bank pemain.'); return; }
+            if (playerBank.some(p => p.toLowerCase() === name.toLowerCase())) { showToast('Nama ini sudah ada di bank pemain.', 'error'); return; }
             
             playerBank.push(name);
             saveState(); renderPlayerBank(); renderChampionHistory();
             input.value = '';
-            showToast('Pemain berhasil ditambahkan', 'success');
+            showToast('Pemain berhasil ditambahkan ke bank', 'success');
         }
 
         function showScreen(screenId) {
             screens.forEach(screen => screen.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
-            window.scrollTo(0,0); // Scroll to top for mobile
+            window.scrollTo(0,0); 
+            
+            if (screenId !== 'welcome-screen') {
+                hasActiveTournament = true;
+            }
             saveCurrentScreen(screenId);
         }
 
         function saveCurrentScreen(screenId) {
-             if (participants.length > 0 || (tournament && tournament.type)) { localStorage.setItem(storageKey + '_screen', screenId); }
+             if (hasActiveTournament) { localStorage.setItem(storageKey + '_screen', screenId); }
         }
 
         function startTournament() {
+            hasActiveTournament = true;
+            tournament = {};
+            inputPlayers = [];
+            participants = [];
+            participantClubAssignments = [];
+            clubs = [];
+            localStorage.setItem(storageKey + '_screen', 'player-screen');
+            
             const name = document.getElementById('tournament-name-input').value.trim();
             document.getElementById('tournament-title').textContent = name || "TURNAMEN SEPAKBOLA";
+            
+            document.getElementById('player-count').value = '';
+            document.getElementById('player-names-container').innerHTML = '';
+            
             showScreen('player-screen');
             saveState();
+        }
+
+        function resumeTournament() {
+            const activeScreenId = localStorage.getItem(storageKey + '_screen');
+            if(activeScreenId) {
+                showScreen(activeScreenId);
+                showToast('Sesi turnamen dipulihkan.', 'success');
+            }
         }
         
         function submitPlayers() {
             const nameInputs = document.querySelectorAll('.player-name-input');
             const playerNames = Array.from(nameInputs).map(input => input.value.trim()).filter(Boolean);
-            if (playerNames.length !== parseInt(playerCountInput.value, 10) || playerNames.length === 0) { alert('Harap isi semua nama pemain.'); return; }
+            if (playerNames.length !== parseInt(playerCountInput.value, 10) || playerNames.length === 0) { showToast('Harap isi semua nama pemain.', 'error'); return; }
             
+            // Auto add to bank if not exist
+            let bankUpdated = false;
+            playerNames.forEach(name => {
+                if (!playerBank.some(p => p.toLowerCase() === name.toLowerCase())) {
+                    playerBank.push(name);
+                    bankUpdated = true;
+                }
+            });
+            if (bankUpdated) {
+                renderPlayerBank();
+                renderChampionHistory();
+            }
+
             inputPlayers = playerNames;
             showScreen('mode-selection-screen');
             saveState();
@@ -718,7 +792,7 @@
                 showTeamSelectionScreen();
             } else {
                 if (inputPlayers.length % 2 !== 0) {
-                    alert(`Jumlah pemain (${inputPlayers.length}) ganjil. Tag Team butuh jumlah genap. Silakan tambah/kurangi pemain.`);
+                    showToast(`Jumlah pemain (${inputPlayers.length}) ganjil. Tag Team butuh jumlah genap.`, 'error');
                     showScreen('player-screen');
                     return;
                 }
@@ -757,9 +831,10 @@
             const count = participants.length;
             if (clubs.length === 0) {
                 let filler = [];
-                if (clubDataBank.length < count) {
-                     while (filler.length < count) filler = filler.concat(clubDataBank);
-                } else { filler = clubDataBank; }
+                const dataBank = document.getElementById('team-type-select').value === 'club' ? clubDataBank : countryDataBank;
+                if (dataBank.length < count) {
+                     while (filler.length < count) filler = filler.concat(dataBank);
+                } else { filler = dataBank; }
                 document.getElementById('club-names').value = filler.slice(0, count).join('\n');
             }
             showScreen('club-screen'); 
@@ -774,7 +849,7 @@
         function submitClubs() {
             const clubNamesText = document.getElementById('club-names').value;
             clubs = clubNamesText.split('\n').map(name => name.trim()).filter(Boolean);
-            if (clubs.length < participants.length) { alert(`Jumlah tim (${clubs.length}) tidak boleh kurang dari jumlah peserta (${participants.length}).`); return; }
+            if (clubs.length < participants.length) { showToast(`Jumlah tim (${clubs.length}) kurang dari peserta (${participants.length}).`, 'error'); return; }
             showScreen('assignment-choice-screen');
             saveState();
         }
@@ -1103,11 +1178,11 @@
                 const roundName = getBracketRoundName(r, totalRounds);
                 
                 const leftCol = document.createElement('div');
-                leftCol.className = `bracket-column round-${r} ${r === totalRounds - 2 ? 'column-last' : ''}`;
-                leftCol.innerHTML = `<div class="round-header">${roundName}</div>`;
+                leftCol.className = `bracket-column round-${r}`;
+                leftCol.innerHTML = `<div class="column-header-container"><div class="round-header">${roundName}</div></div>`;
                 const rightCol = document.createElement('div');
-                rightCol.className = `bracket-column round-${r} ${r === totalRounds - 2 ? 'column-last' : ''}`;
-                rightCol.innerHTML = `<div class="round-header">${roundName}</div>`;
+                rightCol.className = `bracket-column round-${r}`;
+                rightCol.innerHTML = `<div class="column-header-container"><div class="round-header">${roundName}</div></div>`;
 
                 const half = Math.ceil(roundMatches.length / 2);
                 
@@ -1128,15 +1203,14 @@
                 rightSide.prepend(rightCol); 
             }
 
-            centerSide.innerHTML = `<div class="trophy-glow">🏆</div><div class="round-header text-yellow-500 text-lg mt-2 mb-4">FINAL</div>`;
+            centerSide.innerHTML = `<div class="column-header-container"><div class="trophy-glow">🏆</div><div class="round-header text-yellow-500 text-lg shadow-sm">FINAL</div></div>`;
             const finalBox = createMatchBox(finalMatch, totalRounds - 1, 0, true);
-            finalBox.innerHTML += `<div class="final-connector-left"></div><div class="final-connector-right"></div>`;
             centerSide.appendChild(finalBox);
 
             if(finalWinner && finalWinner.player !== 'TBD') {
                 const wDiv = document.createElement('div');
                 wDiv.className = "mt-6 text-center animate-bounce";
-                wDiv.innerHTML = `<div class="text-gray-400 text-xs uppercase tracking-widest">JUARA</div><div class="text-2xl font-bold text-yellow-400">${finalWinner.player}</div><div class="text-sm text-gray-500">${finalWinner.club}</div>`;
+                wDiv.innerHTML = `<div class="text-gray-400 text-xs uppercase tracking-widest font-bold">JUARA</div><div class="text-2xl font-black text-yellow-400 drop-shadow">${finalWinner.player}</div><div class="text-sm text-gray-400 uppercase tracking-wide">${finalWinner.club}</div>`;
                 centerSide.appendChild(wDiv);
                 displayWinner(finalWinner);
             }
@@ -1168,7 +1242,7 @@
                 score1Input = `<div class="text-xs text-center w-8"><div class="text-gray-400">Agg</div><div class="font-bold text-white">${agg1}</div></div>`;
                 score2Input = `<div class="text-xs text-center w-8"><div class="text-gray-400">Agg</div><div class="font-bold text-white">${agg2}</div></div>`;
                 extraInputHTML = `
-                <div class="bg-gray-800 border-t border-gray-600 p-2 flex justify-between text-xs text-gray-400 rounded-b-8px">
+                <div class="bg-gray-800 border-t border-gray-600 p-2 flex justify-between text-xs text-gray-400">
                     <div class="flex gap-2 items-center">
                         <span class="font-bold text-gray-500">L1</span>
                         <input type="number" min="0" class="w-8 p-1 bg-gray-700 text-white text-center border border-gray-600 rounded" value="${match.score1??''}" data-round-index="${rIndex}" data-match-index="${mIndex}" data-leg="1" data-player="1">
@@ -1186,16 +1260,20 @@
             }
 
             box.innerHTML = `
-                <div class="match-row ${isP1Winner ? 'winner rounded-t-[7px]' : ''}">
+                <div class="match-row ${isP1Winner ? 'winner rounded-t-[11px]' : ''}">
                     <div class="player-info">
-                        <div class="player-name" title="${p1.player}">${p1.player}</div>
+                        <div class="player-name" title="${p1.player}">
+                            ${p1.player} ${isP1Winner ? '<span title="Pemenang" class="text-yellow-400 drop-shadow-md ml-1 inline-block animate-pulse">⭐</span>' : ''}
+                        </div>
                         <div class="player-club">${p1.club}</div>
                     </div>
                     ${!tournament.data.isHomeAway ? score1Input : ''}
                 </div>
-                <div class="match-row ${isP2Winner ? 'winner' : ''} ${!tournament.data.isHomeAway ? 'rounded-b-[7px]' : ''}">
+                <div class="match-row ${isP2Winner ? 'winner' : ''} ${!tournament.data.isHomeAway ? 'rounded-b-[11px]' : ''}">
                     <div class="player-info">
-                        <div class="player-name" title="${p2.player}">${p2.player}</div>
+                        <div class="player-name" title="${p2.player}">
+                            ${p2.player} ${isP2Winner ? '<span title="Pemenang" class="text-yellow-400 drop-shadow-md ml-1 inline-block animate-pulse">⭐</span>' : ''}
+                        </div>
                         <div class="player-club">${p2.club}</div>
                     </div>
                     ${!tournament.data.isHomeAway ? score2Input : ''}
@@ -1223,7 +1301,10 @@
                     for (let m = 0; m < currentRound.length; m++) {
                         const winner = getWinner(currentRound[m]);
                         const nextMatch = nextRound[Math.floor(m / 2)];
-                        if (nextMatch) { if (m % 2 === 0) { nextMatch.player1 = winner; } else { nextMatch.player2 = winner; } }
+                        if (nextMatch) { 
+                            if (m % 2 === 0) { nextMatch.player1 = winner || { player: 'TBD', club: '' }; } 
+                            else { nextMatch.player2 = winner || { player: 'TBD', club: '' }; } 
+                        }
                     }
                 }
                 renderKnockoutMatches();
@@ -1238,7 +1319,7 @@
         
         function setupGroupConfig() {
             const numPlayers = participants.length;
-            if (numPlayers < 4) { alert('Format Fase Grup membutuhkan minimal 4 pemain.'); return; }
+            if (numPlayers < 4) { showToast('Format Fase Grup membutuhkan minimal 4 pemain.', 'error'); return; }
             const select = document.getElementById('num-groups-select');
             select.innerHTML = '';
             const options = [];
@@ -1293,7 +1374,7 @@
                 const player = participantClubAssignments.find(p => p.id === playerId);
                 if (player && tournament.data.groups[groupName]) { tournament.data.groups[groupName].players.push(player); }
             });
-            for (const group of Object.values(tournament.data.groups)) { if (group.players.length === 0) { return alert('Setiap grup harus memiliki setidaknya satu pemain.'); } }
+            for (const group of Object.values(tournament.data.groups)) { if (group.players.length === 0) { return showToast('Setiap grup harus memiliki setidaknya satu pemain.', 'error'); } }
             finishGroupSetup();
         }
 
@@ -1458,15 +1539,22 @@
                     <p class="text-xl sm:text-2xl font-black uppercase tracking-widest text-yellow-900 opacity-80 mb-2">Juara Turnamen</p>
                     <p class="text-4xl sm:text-5xl font-black my-4 text-white drop-shadow-md leading-tight">${winner.player}</p>
                     <p class="text-xl font-bold bg-black bg-opacity-20 inline-block px-4 py-1 rounded-full text-yellow-100">${winner.club}</p>
-                    <div class="mt-10 pt-6 border-t border-yellow-700/30">
-                        <button onclick="resetApp()" class="w-full bg-gray-900 text-white font-bold py-4 px-6 rounded-xl hover:bg-gray-800 transition shadow-lg text-lg">Mulai Turnamen Baru</button>
-                        <button onclick="document.getElementById('full-winner-overlay').remove()" class="w-full mt-3 bg-transparent text-yellow-900 font-bold py-3 px-6 hover:underline transition">Tutup (Lihat Bagan)</button>
+                    <div class="mt-10 pt-6 border-t border-yellow-700/30 flex flex-col gap-3">
+                        <button onclick="document.getElementById('full-winner-overlay').remove()" class="w-full bg-white text-yellow-800 font-bold py-3 px-6 rounded-xl hover:bg-gray-100 transition shadow text-lg">Tutup & Lihat Bagan</button>
+                        <button onclick="resetApp()" class="w-full bg-gray-900 text-white font-bold py-3 px-6 rounded-xl hover:bg-gray-800 transition shadow text-lg">Akhiri Sesi & Main Baru</button>
                     </div>
                 </div>
             `;
         }
+        
+        function confirmResetApp() {
+            if(confirm("Apakah Anda yakin ingin memulai turnamen baru? Progres turnamen saat ini akan dihapus.")) {
+                resetApp();
+            }
+        }
 
         function resetApp() {
+            hasActiveTournament = false;
             const savedState = JSON.parse(localStorage.getItem(storageKey) || '{}');
             const historyToKeep = savedState.championHistory || [];
             const playerBankToKeep = savedState.playerBank || []; 
@@ -1608,7 +1696,7 @@
             if (currentTabHistory.length > 0) { currentTabHistory.forEach(item => allKnownNames.add(item.winner)); }
             
             if (allKnownNames.size === 0) { 
-                tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada data.<br><span class="text-xs">Tambahkan pemain di Langkah 1.</span></td></tr>`; 
+                tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada data.<br><span class="text-xs mt-1 block">Main dan selesaikan turnamen untuk mengisi riwayat juara.</span></td></tr>`; 
                 return; 
             }
             
@@ -1629,7 +1717,7 @@
                 tbody.appendChild(tr);
             });
             
-            if (tbody.innerHTML === '') { tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada juara pada mode ini.</td></tr>`; }
+            if (tbody.innerHTML === '') { tbody.innerHTML = `<tr><td colspan="2" class="py-8 text-center text-gray-400 dark:text-gray-500 border-b dark:border-gray-700">Belum ada juara pada mode ini.<br><span class="text-xs mt-1 block">Main dan isi skor FINAL untuk memunculkan Juara.</span></td></tr>`; }
         }
 
         function saveState() {
@@ -1642,7 +1730,7 @@
 
         function loadState() {
             const savedStateJSON = localStorage.getItem(storageKey);
-            const activeScreenId = localStorage.getItem(storageKey + '_screen') || 'welcome-screen';
+            let activeScreenId = localStorage.getItem(storageKey + '_screen');
 
             if (savedStateJSON) {
                 try {
@@ -1656,7 +1744,10 @@
             }
             renderChampionHistory(); 
 
-            if (!savedStateJSON) { showScreen('welcome-screen'); return; }
+            if (!savedStateJSON || !activeScreenId) { 
+                showScreen('welcome-screen'); 
+                return; 
+            }
 
             try {
                 const state = JSON.parse(savedStateJSON);
@@ -1680,39 +1771,48 @@
                 document.getElementById('tournament-title').textContent = tournamentName;
                 document.getElementById('tournament-name-input').value = (tournamentName === "TURNAMEN SEPAKBOLA" ? "" : tournamentName);
 
-                if (activeScreenId === 'match-screen') { renderKnockoutMatches(); if(tournament.type === 'knockout_combined') renderTournamentBoard(); } 
-                else if (activeScreenId === 'group-stage-screen') { renderGroupStage(); } 
-                else if (activeScreenId === 'league-screen') { renderLeague(); } 
-                else if (activeScreenId === 'spinner-screen') { 
-                    participantClubAssignments.forEach(p => { 
-                        const resultElement = document.createElement('div'); 
-                        resultElement.className = 'spinner-result bg-white dark:bg-gray-800 p-3 rounded-xl shadow-sm flex flex-col sm:flex-row sm:justify-between items-center border border-gray-100 dark:border-gray-700 text-center sm:text-left'; 
-                        resultElement.innerHTML = `<span class="font-medium text-gray-800 dark:text-gray-200">${p.player}</span><span class="font-bold text-cyan-600 dark:text-cyan-400 mt-1 sm:mt-0">${p.club}</span>`; 
-                        document.getElementById('spin-results').appendChild(resultElement); 
-                    }); 
-                    if (currentSpinnerIndex >= spinnerParticipants.length && spinnerParticipants.length > 0) { 
-                        document.getElementById('spinner-info').innerHTML = '<p class="text-xl font-bold text-green-500">Semua peserta telah mendapatkan tim!</p>'; 
-                        document.getElementById('spin-button').classList.add('hidden'); 
-                        document.getElementById('spinner-next-button').classList.remove('hidden'); 
-                    } else if (spinnerParticipants.length > 0) { updateSpinnerInfo(); drawSpinnerWheel(); } 
-                } 
-                else if (activeScreenId === 'manual-club-assignment-screen') { setupManualClubAssignment(); } 
-                else if (activeScreenId === 'manual-group-assignment-screen') { setupManualGroupAssignment(); } 
-                else if (activeScreenId === 'tag-team-result-screen') { renderTagTeamResult(); }
-                else if (activeScreenId === 'player-screen') { 
-                    document.getElementById('player-count').value = inputPlayers.length || players.length; 
-                    playerCountInput.dispatchEvent(new Event('input')); 
-                    const nameInputs = document.querySelectorAll('.player-name-input'); 
-                    (inputPlayers.length ? inputPlayers : players).forEach((p, i) => { 
-                        const val = typeof p === 'string' ? p : p.player;
-                        if(nameInputs[i]) nameInputs[i].value = val; 
-                    }); 
-                    renderPlayerBank(); 
-                } 
-                else if (activeScreenId === 'club-screen') { document.getElementById('club-names').value = clubs.join('\n'); renderTeamBank(); } 
-                else if (activeScreenId === 'group-config-screen') { setupGroupConfig(); }
+                // Auto Resume Indicator
+                if (activeScreenId !== 'welcome-screen' && activeScreenId !== 'player-screen') {
+                    hasActiveTournament = true;
+                    document.getElementById('resume-indicator').classList.remove('hidden');
+                    
+                    if (activeScreenId === 'match-screen') { renderKnockoutMatches(); if(tournament.type === 'knockout_combined') renderTournamentBoard(); } 
+                    else if (activeScreenId === 'group-stage-screen') { renderGroupStage(); } 
+                    else if (activeScreenId === 'league-screen') { renderLeague(); } 
+                    else if (activeScreenId === 'spinner-screen') { 
+                        participantClubAssignments.forEach(p => { 
+                            const resultElement = document.createElement('div'); 
+                            resultElement.className = 'spinner-result bg-white dark:bg-gray-800 p-3 rounded-xl shadow-sm flex flex-col sm:flex-row sm:justify-between items-center border border-gray-100 dark:border-gray-700 text-center sm:text-left'; 
+                            resultElement.innerHTML = `<span class="font-medium text-gray-800 dark:text-gray-200">${p.player}</span><span class="font-bold text-cyan-600 dark:text-cyan-400 mt-1 sm:mt-0">${p.club}</span>`; 
+                            document.getElementById('spin-results').appendChild(resultElement); 
+                        }); 
+                        if (currentSpinnerIndex >= spinnerParticipants.length && spinnerParticipants.length > 0) { 
+                            document.getElementById('spinner-info').innerHTML = '<p class="text-xl font-bold text-green-500">Semua peserta telah mendapatkan tim!</p>'; 
+                            document.getElementById('spin-button').classList.add('hidden'); 
+                            document.getElementById('spinner-next-button').classList.remove('hidden'); 
+                        } else if (spinnerParticipants.length > 0) { updateSpinnerInfo(); drawSpinnerWheel(); } 
+                    } 
+                    else if (activeScreenId === 'manual-club-assignment-screen') { setupManualClubAssignment(); } 
+                    else if (activeScreenId === 'manual-group-assignment-screen') { setupManualGroupAssignment(); } 
+                    else if (activeScreenId === 'tag-team-result-screen') { renderTagTeamResult(); }
+                    else if (activeScreenId === 'club-screen') { document.getElementById('club-names').value = clubs.join('\n'); renderTeamBank(); } 
+                    else if (activeScreenId === 'group-config-screen') { setupGroupConfig(); }
 
-                showScreen(activeScreenId);
+                    // Default to welcome screen but show resume button
+                    showScreen('welcome-screen');
+                } else {
+                    if (activeScreenId === 'player-screen') {
+                        document.getElementById('player-count').value = inputPlayers.length || players.length; 
+                        playerCountInput.dispatchEvent(new Event('input')); 
+                        const nameInputs = document.querySelectorAll('.player-name-input'); 
+                        (inputPlayers.length ? inputPlayers : players).forEach((p, i) => { 
+                            const val = typeof p === 'string' ? p : p.player;
+                            if(nameInputs[i]) nameInputs[i].value = val; 
+                        }); 
+                        renderPlayerBank(); 
+                    }
+                    showScreen(activeScreenId);
+                }
 
             } catch (e) { console.error("Gagal memuat status:", e); localStorage.removeItem(storageKey); localStorage.removeItem(storageKey + '_screen'); showScreen('welcome-screen'); }
         }
